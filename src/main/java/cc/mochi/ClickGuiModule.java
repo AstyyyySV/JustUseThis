@@ -5,6 +5,36 @@ import java.awt.Color;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class ClickGuiModule extends Module {
+   public static final ChoiceSetting menuStyleSetting = new ChoiceSetting("Menu Style", "Novo", "Novo", "Classico");
+   public static final BooleanSetting loadingScreenSetting = new BooleanSetting("Loading Screen", true);
+   public static final DoubleSetting loadingTimeSetting = new DoubleSetting("Loading Time (ms)", 100.0, 3000.0, 700.0, 50.0);
+   public static final DoubleSetting menuScaleSetting = new DoubleSetting("Menu Scale", 0.5, 2.0, 1.0, 0.05);
+   public static final DoubleSetting menuWidthSetting = new DoubleSetting("Menu Width", 290.0, 640.0, 430.0, 10.0);
+   public static final DoubleSetting menuHeightSetting = new DoubleSetting("Menu Height", 180.0, 420.0, 260.0, 10.0);
+   public static final ChoiceSetting menuThemeSetting = new ChoiceSetting("Menu Theme", "Violet", "Violet", "Ocean", "Emerald", "Sunset", "Rose", "Custom");
+   public static final ColorSetting menuAccentSetting = new ColorSetting("Menu Accent", 0x7C6CFF);
+   public static final DoubleSetting panelOpacitySetting = new DoubleSetting("Panel Opacity (%)", 30.0, 100.0, 92.0, 1.0);
+   public static final BooleanSetting menuDescriptionsSetting = new BooleanSetting("Menu Descriptions", true);
+   public static final BooleanSetting menuSoundsSetting = new BooleanSetting("Menu Sounds", false);
+
+   /** Key that opens (and closes) the menu. */
+   public static int menuKey() {
+      for (Object module : MochiClient.INSTANCE.getModuleManager().getModules()) {
+         if (module instanceof ClickGuiModule menu) return menu.getKeyCode();
+      }
+      return 344;
+   }
+
+   /** Opens the menu chosen in "Menu Style". */
+   static void openMenu() {
+      if (mc.currentScreen != null) return;
+      if (menuStyleSetting.equals("Novo")) {
+         mc.setScreen(new MenuScreen());
+      } else {
+         mc.setScreen(PlatformService.isMobile() ? new ClickGuiOverlayScreen() : new ClickGuiScreen());
+      }
+   }
+
    public static final ChoiceSetting themeSetting;
 
    public static final BooleanSetting uISoundsSetting;
@@ -94,9 +124,7 @@ public class ClickGuiModule extends Module {
    @Override
    public void onEnable() {
       ThemeManager.updateState(ClickGuiModuleAccess2.getThemeSetting().getSelected());
-      if (mc.currentScreen == null) {
-         mc.setScreen(new ClickGuiScreen());
-      }
+      openMenu();
 
       this.setEnabled(false);
    }
@@ -177,6 +205,8 @@ public class ClickGuiModule extends Module {
       settingArray[24] = closingDurationSetting;
       settingArray[25] = easingSetting;
       settingArray[26] = reducedMotionSetting;
+      this.addSettings(menuStyleSetting, loadingScreenSetting, loadingTimeSetting, menuScaleSetting, menuWidthSetting,
+            menuHeightSetting, menuThemeSetting, menuAccentSetting, panelOpacitySetting, menuDescriptionsSetting, menuSoundsSetting);
       this.addSettings(settingArray);
    }
 
@@ -325,7 +355,7 @@ public class ClickGuiModule extends Module {
       onlyOnModuleSetting = new BooleanSetting("Only On Module", false);
       camoSpeedSetting = new DoubleSetting("Camo Speed", 0.1, (2.5), (0.8), 0.05);
       opacitySetting = new DoubleSetting("Opacity", (1.0), 100.0, (72.0), (1.0));
-      showBackgroundSetting = new BooleanSetting("Show Background", true);
+      showBackgroundSetting = new BooleanSetting("Show Background", false);
       backgroundOpacitySetting = new DoubleSetting("Background Opacity", 0.0, 100.0, 88.0, 1.0);
       layoutModeSetting = new ChoiceSetting("Layout Mode", "Panel", "Panel", "ClickGUI");
       glassPanelsSetting = new BooleanSetting("Glass Panels", !PlatformService.isMobile());

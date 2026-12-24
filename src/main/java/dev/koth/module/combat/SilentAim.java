@@ -8,8 +8,10 @@ import dev.koth.combat.Render3D;
 import dev.koth.combat.Rotation;
 import dev.koth.combat.Rotations;
 import dev.koth.combat.Targets;
-import dev.koth.combat.World;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.AxeItem;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
@@ -17,91 +19,67 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Pvp SilentAim: when you swing at air (or a block with a sword) near a target, the hit is redirected with a
- * server-side rotation to the closest body part. Continuous Tracking keeps the server aim on the target.
+ * When you attack and miss near a target, the attack goes to the target instead, with a server-side rotation to the
+ * closest body part and without moving your camera. Continuous Tracking keeps the server aim on the target.
  */
 public final class SilentAim extends PortModule implements Rotation.Source {
     private static final String[] PARTS = {"Head", "Neck", "Chest", "Waist", "Thighs", "Legs"};
     private static final double[] HEIGHTS = {0.95, 0.85, 0.7, 0.55, 0.35, 0.1};
-    private Entity pendingTarget;
-    private boolean pending, attacking;
     private Vec3d dot;
 
     public SilentAim() { super("Silent Aim"); }
 
-    @Override public void onEnable() { reset(); Rotations.add(this); }
-    @Override public void onDisable() { reset(); Rotations.remove(this); }
-    private void reset() { dot = null; pendingTarget = null; pending = false; attacking = false; }
+    @Override public void onEnable() { dot = null; Rotations.add(this); }
+    @Override public void onDisable() { dot = null; Rotations.remove(this); }
 
-    private boolean killAuraOn() { return Port.enabled("Kill Aura"); }
-    private boolean weaponOk() {
+    private boolean active() {
+        if (mc.currentScreen != null || Port.enabled("Kill Aura")) return false;
         var stack = mc.player.getMainHandStack();
-        return Inv.sword(stack) || stack.getItem() instanceof AxeItem || Inv.mace(stack) || !bool("Weapon Only");
+        return !bool("Weapon Only") || Inv.sword(stack) || stack.getItem() instanceof AxeItem || Inv.mace(stack);
     }
     private boolean outside(Rotation rotation) {
         return Math.abs(Aim.wrap(rotation.yaw - mc.player.getYaw())) > num("Max Yaw") || Math.abs(rotation.pitch - mc.player.getPitch()) > num("Max Pitch");
     }
     private Entity target() {
-        Entity entity = bool("Player Only") ? Targets.closestPlayer() : Targets.closestEntity();
-        return entity != null && entity.isAlive() && !(mc.player.distanceTo(entity) > 3.0F) && mc.player.canSee(entity) && !World.webBetween(entity) ? entity : null;
-    }
-    private boolean missing() {
-        HitResult hit = mc.crosshairTarget;
-        return hit != null && (hit.getType() == HitResult.Type.MISS || hit.getType() == HitResult.Type.BLOCK && Inv.sword(mc.player.getMainHandStack()));
+        Entity best = null;
+        double bestDistance = num("Range");
+        for (Entity entity : mc.world.getEntities()) {
+            if (entity == mc.player || !(entity instanceof LivingEntity living) || !living.isAlive() || entity instanceof ArmorStandEntity) continue;
+            if (bool("Player Only") && !(entity instanceof PlayerEntity)) continue;
+            if (Targets.friend(entity) || !bool("Through Walls") && !mc.player.canSee(entity)) continue;
+            double distance = Math.sqrt(entity.getBoundingBox().squaredMagnitude(mc.player.getEyePos()));
+            if (distance <= bestDistance && !outside(Aim.to(aimPoint(entity)))) { bestDistance = distance; best = entity; }
+        }
+        return best;
     }
 
-    @Override public boolean onSwing(boolean pre) {
-        if (!pre || attacking || mc.currentScreen != null || !mc.isWindowFocused() || killAuraOn() || !weaponOk() || !missing()) return false;
+    @Override public boolean onAttackKey() {
+        if (!active()) return false;
+        HitResult hit = mc.crosshairTarget;
+        boolean missed = hit == null || hit.getType() == HitResult.Type.MISS
+            || hit.getType() == HitResult.Type.BLOCK && Inv.sword(mc.player.getMainHandStack());
+        if (!missed) return false;
         Entity entity = target();
-        if (entity == null || outside(Aim.to(aimPoint(entity)))) return false;
-        pendingTarget = entity;
-        pending = true;
+        if (entity == null) return false;
+        Rotation rotation = Aim.to(aimPoint(entity));
+        Rotations.set(rotation);
+        dot = aimPoint(entity);
+        Port.preAttack();
+        Inv.attack(entity);
         return true;
     }
     @Override public boolean onBlockBreaking() {
-        if (mc.currentScreen != null || !mc.isWindowFocused() || killAuraOn()) return false;
+        if (!active() || !Inv.sword(mc.player.getMainHandStack())) return false;
         HitResult hit = mc.crosshairTarget;
-        if (hit == null || hit.getType() != HitResult.Type.BLOCK || !Inv.sword(mc.player.getMainHandStack())) return false;
-        Entity entity = target();
-        return entity != null && !outside(Aim.to(aimPoint(entity)));
+        return hit != null && hit.getType() == HitResult.Type.BLOCK && target() != null;
     }
 
     @Override public Rotation rotation() {
-        Entity entity = pendingTarget;
-        pendingTarget = null;
-        if (entity != null && !entity.isAlive()) entity = null;
-        if (killAuraOn()) { pending = false; dot = null; return null; }
-        if (bool("Continuous Tracking")) {
-            if (entity == null) entity = target();
-            Rotation rotation = entity != null ? aimAt(entity) : null;
-            if (rotation != null) {
-                dot = aimPoint(entity);
-                if (pending) { pending = false; hit(entity); }
-                return rotation;
-            }
-            dot = null;
-        }
-        if (!pending) return null;
-        pending = false;
-        if (entity == null) return null;
-        Rotation rotation = aimAt(entity);
-        if (rotation == null) return null;
+        if (!bool("Continuous Tracking") || !active()) return null;
+        Entity entity = target();
+        if (entity == null) { dot = null; return null; }
         dot = aimPoint(entity);
-        hit(entity);
-        return rotation;
-    }
-    private Rotation aimAt(Entity entity) {
-        if (!weaponOk()) return null;
-        if (!bool("Continuous Tracking") && !missing()) return null;
-        if (entity == null || !entity.isAlive() || mc.player.distanceTo(entity) > 3.0F || !mc.player.canSee(entity) || World.webBetween(entity)) return null;
-        Rotation rotation = Aim.to(aimPoint(entity));
-        return outside(rotation) ? null : rotation;
-    }
-    private void hit(Entity entity) {
-        Port.preAttack();
-        attacking = true;
-        Inv.attack(entity);
-        attacking = false;
+        return Aim.to(dot);
     }
     private Vec3d aimPoint(Entity entity) {
         Vec3d eyes = mc.player.getEyePos();

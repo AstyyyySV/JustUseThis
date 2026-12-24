@@ -60,12 +60,18 @@ public final class KothBridge implements PortHost {
       if (player != null) player.sendMessage(Text.literal(module + ": " + message), true);
    }
 
-   // World drawing is not wired up, so the modules run without their overlays.
+   // World drawing goes through the same batch as the client's own ESP and trajectories.
    @Override
-   public void box(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int fill, int outline) {}
+   public void box(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int fill, int outline) {
+      net.minecraft.util.math.Box box = new net.minecraft.util.math.Box(minX, minY, minZ, maxX, maxY, maxZ);
+      if (fill >>> 24 != 0) Render3D.updateStateForBox2(box, fill, true);
+      if (outline >>> 24 != 0) Render3D.updateStateForBox(box, Render3D.computeFloat(1.5F), outline, true);
+   }
 
    @Override
-   public void line(double x1, double y1, double z1, double x2, double y2, double z2, int color, float width) {}
+   public void line(double x1, double y1, double z1, double x2, double y2, double z2, int color, float width) {
+      Render3D.updateState9(x1, y1, z1, x2, y2, z2, Render3D.computeFloat(width), color, true);
+   }
 
    @Override
    public boolean friend(String name) {

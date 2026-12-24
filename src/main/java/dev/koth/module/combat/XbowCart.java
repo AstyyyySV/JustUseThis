@@ -9,6 +9,11 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.item.BlockItem;
+import net.minecraft.block.AbstractRailBlock;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
+import dev.koth.combat.Port;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -32,21 +37,67 @@ public final class XbowCart extends PortModule implements Rotation.Source {
 
     public XbowCart() { super("Xbow Cart"); }
 
+    private BlockPos placedRail;
+    private int placedTicks;
+
+    private boolean onRail() { return mode("Activation").equals("On Rail Placement"); }
+
     @Override public void onEnable() {
         reset();
+        placedRail = null;
         startSlot = Inv.selected();
-        if (crossbowSlot() == -1 || railSlot() == -1 || cartSlot() == null || flintSlot() == -1) { stop(); return; }
-        state = State.SWITCH_RAIL;
         Rotations.add(this);
+        if (onRail()) return;
+        String missing = missing(true);
+        if (missing != null) { say("Falta: " + missing); stop(); return; }
+        state = State.SWITCH_RAIL;
     }
-    @Override public void onDisable() { Rotations.remove(this); reset(); }
+    @Override public void onDisable() { Rotations.remove(this); reset(); placedRail = null; }
+
+    private String missing(boolean needRail) {
+        if (crossbowSlot() == -1) return "besta carregada com flecha";
+        if (needRail && railSlot() == -1) return "trilho na hotbar";
+        if (cartSlot() == null) return "carrinho com TNT";
+        if (flintSlot() == -1) return "isqueiro na hotbar";
+        return null;
+    }
+    private void say(String text) { if (Port.host() != null) Port.host().notify("Xbow Cart", text); }
+
+    @Override public boolean onPacketOut(Packet<?> packet) {
+        if (onRail() && state == State.IDLE && packet instanceof PlayerInteractBlockC2SPacket use
+                && mc.player.getStackInHand(use.getHand()).getItem() instanceof BlockItem item
+                && item.getBlock() instanceof AbstractRailBlock) {
+            BlockPos hit = use.getBlockHitResult().getBlockPos();
+            placedRail = mc.world.getBlockState(hit).isReplaceable() ? hit : hit.offset(use.getBlockHitResult().getSide());
+            placedTicks = 5;
+        }
+        return false;
+    }
 
     private void reset() { state = State.IDLE; fire = null; startSlot = -1; wait = aimTries = ticks = fireWaits = 0; pulledSlot = -1; shot = null; }
-    private void stop() { if (isEnabled()) toggle(); }
+    private void stop() {
+        if (onRail()) reset();
+        else if (isEnabled()) toggle();
+    }
     private void finish() { if (startSlot != -1) Inv.select(startSlot); stop(); }
 
+    /** Rail placement mode: start once the rail you placed shows up. */
+    private void waitForRail() {
+        if (placedRail == null) return;
+        if (--placedTicks < 0) { placedRail = null; return; }
+        if (!(mc.world.getBlockState(placedRail).getBlock() instanceof AbstractRailBlock)) return;
+        BlockPos rail = placedRail;
+        placedRail = null;
+        String missing = missing(false);
+        if (missing != null) { say("Falta: " + missing); return; }
+        x = rail.getX(); y = rail.getY(); z = rail.getZ();
+        startSlot = Inv.selected();
+        wait = integer("Switch Delay");
+        state = State.SWITCH_CART;
+    }
+
     @Override public void onTick() {
-        if (state == State.IDLE) return;
+        if (state == State.IDLE) { if (onRail()) waitForRail(); return; }
         if (++ticks > 80) { stop(); return; }
         switch (state) {
             case SWITCH_RAIL -> {
@@ -75,7 +126,7 @@ public final class XbowCart extends PortModule implements Rotation.Source {
             }
             case SWITCH_FIRE -> {
                 if (wait > 0) { wait--; return; }
-                if (fire == null) { fire = fireSpot(); if (fire == null) { stop(); return; } }
+                if (fire == null) { fire = fireSpot(); if (fire == null) { say("Sem lugar para o fogo (afaste-se mais)"); stop(); return; } }
                 int flint = flintSlot();
                 if (flint == -1) { stop(); return; }
                 BlockPos below = fire.down();
@@ -93,7 +144,7 @@ public final class XbowCart extends PortModule implements Rotation.Source {
                 state = State.FIRE;
             }
             case FIRE -> {
-                if (shot == null) { stop(); return; }
+                if (shot == null) { if (++fireWaits > 10) { say("Sem linha de tiro"); finish(); } return; }
                 if (Inv.holding(Items.CROSSBOW)) {
                     Rotation current = Rotations.current();
                     if (current != null && current.flag && fireWaits++ < 5) return;
@@ -111,25 +162,35 @@ public final class XbowCart extends PortModule implements Rotation.Source {
     }
 
     @Override public Rotation rotation() {
-        if (!bool("Silent Aim")) return null;
+        if (!bool("Silent Aim")) {
+            if (state == State.SWITCH_XBOW || state == State.FIRE) {
+                Rotation aim = solve(fire);
+                if (aim != null) { shot = aim; mc.player.setYaw(aim.yaw); mc.player.setPitch(aim.pitch); }
+            }
+            return null;
+        }
         if (state != State.SWITCH_XBOW && state != State.FIRE) {
             Vec3d point = state == State.SWITCH_CART ? new Vec3d(x + 0.5, y + 0.5, z + 0.5) : state == State.SWITCH_FIRE && fire != null ? fire.toCenterPos() : null;
             if (point == null) return null;
             Rotation rotation = Rotations.limitedTowards(point);
             return Math.abs(Aim.wrap(rotation.yaw - mc.player.getYaw())) <= num("Silent Aim FOV") ? rotation : null;
         }
-        Rotation aim = aimAt(target());
-        if (aim == null || !hits(aim.yaw, aim.pitch, fire)) return null;
+        Rotation aim = solve(fire);
+        if (aim == null) return null;
         shot = aim;
         return Math.abs(Aim.wrap(aim.yaw - mc.player.getYaw())) <= num("Silent Aim FOV") ? aim : null;
     }
 
-    /** Aim point above the cart compensating arrow drop. */
-    private Vec3d target() {
-        Vec3d eyes = mc.player.getEyePos(), cart = new Vec3d(x + 0.5, y + 0.45, z + 0.5);
-        int ticks = (int)Math.ceil(eyes.distanceTo(cart) / 3.15);
-        return cart.add(0.0, 0.05 * ticks * (ticks + 1) / 2.0, 0.0);
+    /** Tries pitches around the straight line until the simulated arrow reaches the cart (through the fire, if given). */
+    private Rotation solve(BlockPos through) {
+        Rotation direct = aimAt(new Vec3d(x + 0.5, y + 0.4, z + 0.5));
+        if (direct == null) return null;
+        for (float lift = 0.0F; lift <= 30.0F; lift += 0.25F) {
+            if (hits(direct.yaw, direct.pitch - lift, through)) return new Rotation(direct.yaw, direct.pitch - lift);
+        }
+        return null;
     }
+
     private Rotation aimAt(Vec3d point) {
         Vec3d eyes = mc.player.getEyePos();
         double dx = point.x - eyes.x, dy = point.y - (eyes.y - 0.1), dz = point.z - eyes.z, length = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -159,10 +220,10 @@ public final class XbowCart extends PortModule implements Rotation.Source {
             int steps = Math.max(1, (int)Math.ceil(speed / 0.25));
             for (int i = 0; i < steps; i++) {
                 px += v[0] / steps; py += v[1] / steps; pz += v[2] / steps;
-                if (!burning && through != null && new Box(through).contains(px, py, pz)) burning = true;
+                if (!burning && (through == null || new Box(through).contains(px, py, pz))) burning = true;
                 if (cart.contains(px, py, pz)) return burning;
             }
-            BlockHitResult hit = mc.world.raycast(new RaycastContext(from, new Vec3d(px, py, pz), RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, mc.player));
+            BlockHitResult hit = mc.world.raycast(new RaycastContext(from, new Vec3d(px, py, pz), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, mc.player));
             if (hit != null && hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(rail)) return false;
             if (py < y - 3) return false;
             v[0] *= 0.99; v[2] *= 0.99; v[1] = v[1] * 0.99 - 0.05;
@@ -171,7 +232,7 @@ public final class XbowCart extends PortModule implements Rotation.Source {
     }
     /** First free block along the arrow path (not next to you) where fire can go. */
     private BlockPos fireSpot() {
-        Rotation aim = aimAt(target());
+        Rotation aim = solve(null);
         if (aim == null) return null;
         Vec3d eyes = mc.player.getEyePos();
         double px = eyes.x, py = eyes.y - 0.1, pz = eyes.z;

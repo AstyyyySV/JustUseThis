@@ -58,6 +58,15 @@ public final class XbowCartModule extends Module {
    private final KeybindSetting activationKeySetting;
 
    private final ChoiceSetting modeSetting = new ChoiceSetting("Mode", "Silent", "Silent", "Legit");
+   private final ChoiceSetting triggerSetting = new ChoiceSetting("Activation", "Keybind", "Keybind", "On Rail Placement", "Both");
+   private static int railPlacedTicks;
+
+   /** Called when you use an item on a block: placing a rail can start the sequence. */
+   public static void onBlockUse(Item item) {
+      if (item instanceof BlockItem block && block.getBlock() instanceof AbstractRailBlock) {
+         railPlacedTicks = 6;
+      }
+   }
 
    private int intState2;
    private ShotAngle shotAngle;
@@ -346,6 +355,15 @@ public final class XbowCartModule extends Module {
 
       byte byteValue2 = byteValue;
       this.booleanState = booleanState2;
+      if (this.triggerSetting.equals("On Rail Placement")) {
+         byteValue2 = 0;
+      }
+      if (railPlacedTicks > 0) {
+         railPlacedTicks--;
+         if (!this.triggerSetting.equals("Keybind")) {
+            byteValue2 = 1;
+         }
+      }
       if (getXbowCartState(this) == XbowCartState.IDLE) {
          if (byteValue2 == 0) {
             return;
@@ -359,6 +377,7 @@ public final class XbowCartModule extends Module {
          if (getXbowCartState(this) == XbowCartState.IDLE) {
             return;
          }
+         railPlacedTicks = 0;
       }
 
       if (this.checkCondition10()) {
@@ -1158,6 +1177,7 @@ public final class XbowCartModule extends Module {
 
       settingArray[4] = this.safeFallbackSetting;
       settingArray[5] = this.silentSwapSetting;
+      this.addSettings(this.triggerSetting);
       this.addSettings(settingArray);
       this.safeFallbackSetting.setVisibility(() -> this.safeModeSetting.isOn());
    }

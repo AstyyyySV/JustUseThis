@@ -26,7 +26,7 @@ public final class Hotbar {
     put(80, "Auto Pearl Catch", "Fast Pearl Catch", "Diagonal Pearl Catch", "Anchor Pearl Catch", "Cart Pearl Catch",
         "Pearl Follow", "Pearl Wind Charge", "Elytra Wind Charge", "Short Wind Charge", "Key Wind Charge", "Wind Pearl Launch");
     // Combos you start yourself.
-    put(70, "Mace Pot", "Breach Swap", "Triple Tap", "Spear Mace Double Tap", "Auto Mace", "Auto Re Mace", "Shield Drain",
+    put(70, "Mace Pot", "Breach Swap", "Triple Tap", "Spear Mace Double Tap", "Auto Mace", "Shield Drain",
         "Totem Hit", "Instant Crossbow", "Extended Reach", "Instant Lunge", "Hit Flick");
     // Auras that run on their own (Crystal Aura holds higher priority than Silent Aura, matching Vape V4).
     put(65, "Crystal Aura");

@@ -72,6 +72,9 @@ public final class ModuleManager {
       Module[] adaptiveModuleArray = new Module[]{new AdaptiveAIModule()};
       this.addModules(moduleArray);
       this.addModules(adaptiveModuleArray);
+      this.addModules(new Module[]{new cc.mochi.combat.WTapModule(), new cc.mochi.combat.AutoGapModule(),
+            new cc.mochi.combat.WindLaunchModule(), new cc.mochi.combat.AutoWeaponModule(),
+            new cc.mochi.combat.TargetStrafeModule(), new cc.mochi.combat.BacktrackModule(), new KothAutoMaceModule()});
       this.addModules(KothBridge.createModules().toArray(new Module[0]));
       Module[] moduleArray2 = new Module[]{new SprintModule(), null, null, null, null, null, null, null, null, null, null, null};
 

@@ -1,0 +1,145 @@
+package cc.mochi.combat;
+
+import cc.mochi.FriendManager;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.AxeItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+/** Small helpers shared by the combat modules. */
+public final class Combat {
+   private static final MinecraftClient mc = MinecraftClient.getInstance();
+
+   private Combat() {}
+
+   /** The combat modules only work in your own singleplayer world. */
+   public static boolean ready() {
+      return mc.player != null && mc.world != null && mc.interactionManager != null && mc.currentScreen == null
+            && mc.isInSingleplayer() && mc.player.isAlive() && !mc.player.isSpectator();
+   }
+
+   public static boolean weapon(ItemStack stack) {
+      return stack.isIn(ItemTags.SWORDS) || stack.getItem() instanceof AxeItem || stack.isOf(Items.MACE);
+   }
+
+   /** First hotbar slot with the item, or -1. */
+   public static int find(Item item) {
+      for (int slot = 0; slot < 9; slot++) {
+         if (mc.player.getInventory().getStack(slot).isOf(item)) return slot;
+      }
+      return -1;
+   }
+
+   public static int findAxe() {
+      for (int slot = 0; slot < 9; slot++) {
+         if (mc.player.getInventory().getStack(slot).getItem() instanceof AxeItem) return slot;
+      }
+      return -1;
+   }
+
+   public static int selected() {
+      return mc.player.getInventory().getSelectedSlot();
+   }
+
+   public static void select(int slot) {
+      if (slot >= 0 && slot < 9) mc.player.getInventory().setSelectedSlot(slot);
+   }
+
+   public static void attack(Entity target) {
+      mc.interactionManager.attackEntity(mc.player, target);
+      mc.player.swingHand(Hand.MAIN_HAND);
+   }
+
+   /** Uses a hotbar item with the given pitch and goes back to the previous slot. */
+   public static boolean useItem(Item item, float pitch) {
+      int slot = find(item);
+      if (slot < 0) return false;
+      int previous = selected();
+      float old = mc.player.getPitch();
+      select(slot);
+      mc.player.setPitch(pitch);
+      mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+      mc.player.swingHand(Hand.MAIN_HAND);
+      mc.player.setPitch(old);
+      select(previous);
+      return true;
+   }
+
+   /** Player inventory screen slot holding the item (main inventory or hotbar), or -1. */
+   public static int screenSlot(Item item) {
+      for (int slot = 0; slot < 36; slot++) {
+         if (mc.player.getInventory().getStack(slot).isOf(item)) return slot < 9 ? 36 + slot : slot;
+      }
+      return -1;
+   }
+
+   /** Puts the item of that inventory screen slot on the chest (slot 6). */
+   public static boolean equipChest(int screenSlot) {
+      if (screenSlot < 0 || mc.player.currentScreenHandler != mc.player.playerScreenHandler) return false;
+      int sync = mc.player.playerScreenHandler.syncId;
+      mc.interactionManager.clickSlot(sync, screenSlot, 0, SlotActionType.PICKUP, mc.player);
+      mc.interactionManager.clickSlot(sync, 6, 0, SlotActionType.PICKUP, mc.player);
+      mc.interactionManager.clickSlot(sync, screenSlot, 0, SlotActionType.PICKUP, mc.player);
+      return true;
+   }
+
+   /** mode: "Players", "Players + Mobs" or "All". */
+   public static boolean valid(LivingEntity entity, String mode, boolean ignoreFriends, boolean ignoreInvisible) {
+      if (entity == mc.player || !entity.isAlive() || !entity.isAttackable() || entity instanceof ArmorStandEntity) return false;
+      if (ignoreInvisible && entity.isInvisible()) return false;
+      if (entity instanceof PlayerEntity player) {
+         return !player.isSpectator() && !player.isCreative() && !(ignoreFriends && FriendManager.testPlayerEntity(player));
+      }
+      return switch (mode) {
+         case "All" -> true;
+         case "Players + Mobs" -> entity instanceof MobEntity;
+         default -> false;
+      };
+   }
+
+   /** Distance from the eyes to the closest point of the hitbox. */
+   public static double reach(Entity entity) {
+      return Math.sqrt(entity.getBoundingBox().squaredMagnitude(mc.player.getEyePos()));
+   }
+
+   public static float[] rotationTo(Vec3d point) {
+      Vec3d eyes = mc.player.getEyePos();
+      double dx = point.x - eyes.x, dy = point.y - eyes.y, dz = point.z - eyes.z;
+      float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+      float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+      return new float[] {yaw, pitch};
+   }
+
+   /** Angle in degrees between the camera (horizontal) and the entity. */
+   public static float yawDifference(Entity entity) {
+      float[] to = rotationTo(entity.getBoundingBox().getCenter());
+      return Math.abs(MathHelper.wrapDegrees(to[0] - mc.player.getYaw()));
+   }
+
+   /** Turns the camera towards the point, at most maxDegrees. */
+   public static void turn(Vec3d point, float maxDegrees) {
+      float[] to = rotationTo(point);
+      float yaw = MathHelper.wrapDegrees(to[0] - mc.player.getYaw());
+      float pitch = to[1] - mc.player.getPitch();
+      mc.player.setYaw(mc.player.getYaw() + MathHelper.clamp(yaw, -maxDegrees, maxDegrees));
+      mc.player.setPitch(MathHelper.clamp(mc.player.getPitch() + MathHelper.clamp(pitch, -maxDegrees, maxDegrees), -90.0F, 90.0F));
+   }
+
+   /** True when the target's raised shield is turned towards us. */
+   public static boolean shieldFacesUs(LivingEntity target) {
+      Vec3d look = target.getRotationVector();
+      double dx = mc.player.getX() - target.getX(), dz = mc.player.getZ() - target.getZ();
+      return look.x * dx + look.z * dz > 0.0;
+   }
+}

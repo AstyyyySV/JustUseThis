@@ -83,7 +83,8 @@ public final class KothModule extends Module {
          }
          case "color" -> {
             int argb = (int) Long.parseLong(fallback.getAsString().replace("#", ""), 16);
-            if (fallback.getAsString().length() <= 7) argb |= 0xFF000000;
+            // Catalog colours are #RRGGBB or #RRGGBBAA; the modules expect ARGB.
+            argb = fallback.getAsString().length() <= 7 ? argb | 0xFF000000 : Integer.rotateRight(argb, 8);
             ColorSetting setting = new ColorSetting(label, argb, true);
             this.addSetting(setting);
             this.values.put(label, () -> new JsonPrimitive(String.format("#%08X", setting.getRgb())));

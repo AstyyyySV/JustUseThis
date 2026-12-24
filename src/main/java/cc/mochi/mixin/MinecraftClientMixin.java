@@ -14,7 +14,6 @@ import cc.mochi.AttackInputBlocker;
 import cc.mochi.CombatTickBudget;
 import cc.mochi.OutgoingPacketQueue;
 import cc.mochi.AnchorModule;
-import cc.mochi.AutoMaceModule;
 import cc.mochi.IncomingPacketQueue;
 import cc.mochi.MochiClient;
 import cc.mochi.AntiMissModule;
@@ -350,8 +349,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
       if (AnchorModule.checkCondition6()) {
          return AnchorModule.computeHitResult();
       } else {
-         Optional optional = MochiClient.INSTANCE.getModuleManager().findFirst(AutoMaceModule.class);
-         return optional.isPresent() && ((AutoMaceModule)optional.get()).isEnabled() && ((AutoMaceModule)optional.get()).checkCondition10() ? BlockInteractUtils.computeHitResult(RotationManager.computeFloat2(), RotationManager.computeFloat7(), 4.5) : BlockInteractUtils.computeHitResult3(RotationManager.computeFloat2(), RotationManager.computeFloat7());
+         return BlockInteractUtils.computeHitResult3(RotationManager.computeFloat2(), RotationManager.computeFloat7());
       }
    }
 

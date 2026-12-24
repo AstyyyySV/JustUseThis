@@ -15,7 +15,6 @@ final class PortModules {
         register.accept(new dev.koth.module.mace.PearlWindCharge());
         register.accept(new dev.koth.module.mace.WindChargeAura());
         register.accept(new dev.koth.module.mace.ShortWindCharge());
-        register.accept(new dev.koth.module.mace.AutoReMace());
         register.accept(new dev.koth.module.mace.FastPearlCatch());
         register.accept(new dev.koth.module.mace.DiagonalPearlCatch());
         register.accept(new dev.koth.module.mace.WindNoFall());

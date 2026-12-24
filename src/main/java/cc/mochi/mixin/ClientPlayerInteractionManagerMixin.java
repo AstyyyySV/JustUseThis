@@ -49,6 +49,7 @@ public class ClientPlayerInteractionManagerMixin {
    private void onInteractBlock(ClientPlayerEntity player, Hand hand, BlockHitResult hitResult, CallbackInfoReturnable<ActionResult> cir) {
       CombatTickBudget.setBooleanState322();
       AnchorModuleAccess.updateStateForHitResult(hitResult);
+      cc.mochi.XbowCartModule.onBlockUse(player.getStackInHand(hand).getItem());
    }
 
    @Inject(
