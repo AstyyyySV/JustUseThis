@@ -54,6 +54,8 @@ public final class MenuScreen extends Screen {
    private boolean draggingWindow, draggingSlider, scrolling;
 
    private int winW, winH;
+   /** False until the menu key is let go: the press that opened the menu also reaches this screen. */
+   private boolean canCloseWithKey;
 
    public MenuScreen() {
       super(Text.literal("JustUseThis"));
@@ -685,8 +687,17 @@ public final class MenuScreen extends Screen {
          else if (key == 259 && !this.search.isEmpty()) this.search = this.search.substring(0, this.search.length() - 1);
          return true;
       }
-      if (key == 256 || key == ClickGuiModule.menuKey()) {
+      if (key == 256 || key == ClickGuiModule.menuKey() && this.canCloseWithKey) {
          close();
+         return true;
+      }
+      return false;
+   }
+
+   @Override
+   public boolean keyReleased(KeyInput input) {
+      if (input.key() == ClickGuiModule.menuKey()) {
+         this.canCloseWithKey = true;
          return true;
       }
       return false;
