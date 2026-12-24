@@ -23,7 +23,7 @@ public class MouseMixin {
    private MinecraftClient field_1779;
 
    @Inject(
-      method = {"onMouseButton"},
+      method = {"Lnet/minecraft/class_312;method_1601(JLnet/minecraft/class_11910;I)V"},
       at = {@At("HEAD")}
    )
    private void onMouseButton(long window, MouseInput mouseInput, int action, CallbackInfo ci) {
@@ -38,10 +38,10 @@ public class MouseMixin {
    }
 
    @Redirect(
-      method = {"updateMouse(D)V"},
+      method = {"Lnet/minecraft/class_312;method_1606(D)V"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/network/ClientPlayerEntity;changeLookDirection(DD)V"
+         target = "Lnet/minecraft/class_746;method_5872(DD)V"
       )
    )
    private void redirectLocalPlayerLook(ClientPlayerEntity player, double cursorDeltaX, double cursorDeltaY) {

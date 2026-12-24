@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({PlayerListHud.class})
 public class PlayerListHudMixin {
    @Inject(
-      method = {"getPlayerName"},
+      method = {"Lnet/minecraft/class_355;method_1918(Lnet/minecraft/class_640;)Lnet/minecraft/class_2561;"},
       at = {@At("RETURN")},
       cancellable = true
    )

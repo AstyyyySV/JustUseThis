@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({LivingEntityRenderer.class})
 public class LivingEntityRendererMixin {
    @Inject(
-      method = {"updateRenderState(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;F)V"},
+      method = {"Lnet/minecraft/class_922;method_62355(Lnet/minecraft/class_1309;Lnet/minecraft/class_10042;F)V"},
       at = {@At("RETURN")}
    )
    private void mochi$easeLocalLook(LivingEntity entity, LivingEntityRenderState state, float tickDelta, CallbackInfo ci) {

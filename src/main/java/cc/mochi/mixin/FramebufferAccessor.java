@@ -8,9 +8,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin({Framebuffer.class})
 public interface FramebufferAccessor {
-   @Accessor("colorAttachment")
+   @Accessor("field_1475:Lcom/mojang/blaze3d/textures/GpuTexture;")
    void mochi$setColorAttachment(GpuTexture gpuTexture);
 
-   @Accessor("colorAttachmentView")
+   @Accessor("field_60567:Lcom/mojang/blaze3d/textures/GpuTextureView;")
    void mochi$setColorAttachmentView(GpuTextureView gpuTextureView);
 }

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({StatusEffectFogModifier.class})
 public class StatusEffectFogModifierMixin {
    @Inject(
-      method = {"shouldApply"},
+      method = {"Lnet/minecraft/class_7286;method_42593(Lnet/minecraft/class_5636;Lnet/minecraft/class_1297;)Z"},
       at = {@At("HEAD")},
       cancellable = true
    )

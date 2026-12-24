@@ -34,7 +34,7 @@ public class InGameHudMixin {
    private static boolean flushFailureLogged;
 
    @Inject(
-      method = {"render"},
+      method = {"Lnet/minecraft/class_329;method_1753(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -45,10 +45,10 @@ public class InGameHudMixin {
    }
 
    @WrapOperation(
-      method = {"tick()V"},
+      method = {"Lnet/minecraft/class_329;method_1748()V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/player/PlayerInventory;getSelectedStack()Lnet/minecraft/item/ItemStack;"
+         target = "Lnet/minecraft/class_1661;method_7391()Lnet/minecraft/class_1799;"
       )}
    )
    private ItemStack mochi$visualSelectedStack(PlayerInventory inventory, Operation<ItemStack> original) {
@@ -56,10 +56,10 @@ public class InGameHudMixin {
    }
 
    @WrapOperation(
-      method = {"renderHotbar"},
+      method = {"Lnet/minecraft/class_329;method_1759(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/player/PlayerInventory;getSelectedSlot()I"
+         target = "Lnet/minecraft/class_1661;method_67532()I"
       )}
    )
    private int mochi$visualSelectedSlot(PlayerInventory inventory, Operation<Integer> original) {
@@ -93,7 +93,7 @@ public class InGameHudMixin {
    }
 
    @Inject(
-      method = {"render"},
+      method = {"Lnet/minecraft/class_329;method_1753(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V"},
       at = {@At("TAIL")}
    )
    private void onRender(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {

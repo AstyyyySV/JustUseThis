@@ -7,6 +7,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin({WorldRenderer.class})
 public interface WorldRendererAccessor {
-   @Accessor("capturedFrustum")
+   @Accessor("field_4056:Lnet/minecraft/class_4604;")
    Frustum getFrustum();
 }

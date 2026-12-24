@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({KeyboardInput.class})
 public class KeyboardInputMixin {
    @Inject(
-      method = {"tick"},
+      method = {"Lnet/minecraft/class_743;method_3129()V"},
       at = {@At("TAIL")}
    )
    private void onTick(CallbackInfo ci) {

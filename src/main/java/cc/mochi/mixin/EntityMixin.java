@@ -20,7 +20,7 @@ public abstract class EntityMixin {
    protected abstract void method_5623(double doubleValue, boolean booleanValue, BlockState blockState, BlockPos blockPos);
 
    @Inject(
-      method = {"getTeamColorValue"},
+      method = {"Lnet/minecraft/class_1297;method_22861()I"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -39,7 +39,7 @@ public abstract class EntityMixin {
    public abstract BlockPos method_43260();
 
    @Inject(
-      method = {"isGlowing"},
+      method = {"Lnet/minecraft/class_1297;method_5851()Z"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -54,10 +54,10 @@ public abstract class EntityMixin {
    }
 
    @Inject(
-      method = {"move"},
+      method = {"Lnet/minecraft/class_1297;method_5784(Lnet/minecraft/class_1313;Lnet/minecraft/class_243;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/Entity;isRemoved()Z"
+         target = "Lnet/minecraft/class_1297;method_31481()Z"
       )}
    )
    private void onMove(MovementType type, Vec3d movement, CallbackInfo ci) {

@@ -24,10 +24,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({WorldRenderer.class})
 public class WorldRendererMixin {
    @Inject(
-      method = {"method_62214"},
+      method = {"Lnet/minecraft/class_761;method_62214(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lnet/minecraft/class_11658;Lnet/minecraft/class_3695;Lorg/joml/Matrix4f;Lnet/minecraft/class_9925;Lnet/minecraft/class_9925;ZLnet/minecraft/class_9925;Lnet/minecraft/class_9925;)V"},
       at = {@At(
          value = "INVOKE:LAST",
-         target = "Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;draw()V",
+         target = "Lnet/minecraft/class_4597$class_4598;method_22993()V",
          shift = Shift.AFTER
       )}
    )
@@ -54,7 +54,7 @@ public class WorldRendererMixin {
    }
 
    @Inject(
-      method = {"render"},
+      method = {"Lnet/minecraft/class_761;method_22710(Lnet/minecraft/class_9922;Lnet/minecraft/class_9779;ZLnet/minecraft/class_4184;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"},
       at = {@At("HEAD")}
    )
    private void mochi$beginOutlineFrame(
@@ -75,7 +75,7 @@ public class WorldRendererMixin {
    }
 
    @Inject(
-      method = {"render"},
+      method = {"Lnet/minecraft/class_761;method_22710(Lnet/minecraft/class_9922;Lnet/minecraft/class_9779;ZLnet/minecraft/class_4184;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"},
       at = {@At("RETURN")}
    )
    private void mochi$endOutlineFrame(

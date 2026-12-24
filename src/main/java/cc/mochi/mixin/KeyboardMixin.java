@@ -28,7 +28,7 @@ public class KeyboardMixin {
    }
 
    @Inject(
-      method = {"onKey"},
+      method = {"Lnet/minecraft/class_309;method_1466(JILnet/minecraft/class_11908;)V"},
       at = {@At("HEAD")}
    )
    private void onPress(long window, int action, KeyInput keyInput, CallbackInfo ci) {

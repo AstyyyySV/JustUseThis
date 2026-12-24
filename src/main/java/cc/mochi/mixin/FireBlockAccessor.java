@@ -7,6 +7,6 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin({FireBlock.class})
 public interface FireBlockAccessor {
-   @Invoker("isFlammable")
+   @Invoker("method_10195(Lnet/minecraft/class_2680;)Z")
    boolean mochi$isFlammable(BlockState blockState);
 }

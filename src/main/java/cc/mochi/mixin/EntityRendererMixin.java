@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({EntityRenderer.class})
 public class EntityRendererMixin {
    @Inject(
-      method = {"getDisplayName"},
+      method = {"Lnet/minecraft/class_897;method_62426(Lnet/minecraft/class_1297;)Lnet/minecraft/class_2561;"},
       at = {@At("RETURN")},
       cancellable = true
    )

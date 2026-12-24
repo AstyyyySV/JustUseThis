@@ -15,10 +15,10 @@ public class GuiRendererMixin {
    }
 
    @WrapOperation(
-      method = {"render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"},
+      method = {"Lnet/minecraft/class_11228;method_70890(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/gui/render/GuiRenderer;renderPreparedDraws(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"
+         target = "Lnet/minecraft/class_11228;method_71291(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"
       )}
    )
    private void mochi$replayIntoStreamFrame(GuiRenderer renderer, GpuBufferSlice fogBuffer, Operation<Void> original) {

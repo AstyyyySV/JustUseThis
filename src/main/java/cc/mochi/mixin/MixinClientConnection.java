@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({ClientConnection.class})
 public class MixinClientConnection {
    @Inject(
-      method = {"handlePacket(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;)V"},
+      method = {"Lnet/minecraft/class_2535;method_10759(Lnet/minecraft/class_2596;Lnet/minecraft/class_2547;)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -45,10 +45,10 @@ public class MixinClientConnection {
    }
 
    @Inject(
-      method = {"channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/packet/Packet;)V"},
+      method = {"Lnet/minecraft/class_2535;method_10770(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/class_2596;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/network/ClientConnection;handlePacket(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;)V"
+         target = "Lnet/minecraft/class_2535;method_10759(Lnet/minecraft/class_2596;Lnet/minecraft/class_2547;)V"
       )},
       cancellable = true
    )
@@ -57,7 +57,7 @@ public class MixinClientConnection {
    }
 
    @Inject(
-      method = {"sendInternal"},
+      method = {"Lnet/minecraft/class_2535;method_36942(Lnet/minecraft/class_2596;Lio/netty/channel/ChannelFutureListener;Z)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -66,7 +66,7 @@ public class MixinClientConnection {
    }
 
    @Inject(
-      method = {"send(Lnet/minecraft/network/packet/Packet;Lio/netty/channel/ChannelFutureListener;Z)V"},
+      method = {"Lnet/minecraft/class_2535;method_52906(Lnet/minecraft/class_2596;Lio/netty/channel/ChannelFutureListener;Z)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -77,7 +77,7 @@ public class MixinClientConnection {
    }
 
    @Inject(
-      method = {"transitionOutbound"},
+      method = {"Lnet/minecraft/class_2535;method_56329(Lnet/minecraft/class_9127;)V"},
       at = {@At("HEAD")}
    )
    private void releaseHeldBeforeTransitionInject(NetworkState<?> state, CallbackInfo ci) {
@@ -85,7 +85,7 @@ public class MixinClientConnection {
    }
 
    @Inject(
-      method = {"handleDisconnection"},
+      method = {"Lnet/minecraft/class_2535;method_10768()V"},
       at = {@At("HEAD")}
    )
    private void handleDisconnectionInject(CallbackInfo ci) {

@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({BatchingRenderCommandQueue.class})
 public class BatchingRenderCommandQueueMixin {
    @Inject(
-      method = {"submitItem"},
+      method = {"Lnet/minecraft/class_11788;method_73480(Lnet/minecraft/class_4587;Lnet/minecraft/class_811;III[ILjava/util/List;Lnet/minecraft/class_1921;Lnet/minecraft/class_10444$class_10445;)V"},
       at = {@At("HEAD")}
    )
    private void mochi$captureItem(
@@ -39,7 +39,7 @@ public class BatchingRenderCommandQueueMixin {
    }
 
    @Inject(
-      method = {"submitModelPart"},
+      method = {"Lnet/minecraft/class_11788;method_73494(Lnet/minecraft/class_630;Lnet/minecraft/class_4587;Lnet/minecraft/class_1921;IILnet/minecraft/class_1058;ZZILnet/minecraft/class_11683$class_11792;I)V"},
       at = {@At("HEAD")}
    )
    private void mochi$capturePart(
@@ -60,7 +60,7 @@ public class BatchingRenderCommandQueueMixin {
    }
 
    @Inject(
-      method = {"submitModel"},
+      method = {"Lnet/minecraft/class_11788;method_73490(Lnet/minecraft/class_3879;Ljava/lang/Object;Lnet/minecraft/class_4587;Lnet/minecraft/class_1921;IIILnet/minecraft/class_1058;ILnet/minecraft/class_11683$class_11792;)V"},
       at = {@At("HEAD")}
    )
    private void mochi$captureModel(

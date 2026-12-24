@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({LivingEntity.class})
 public class LivingEntityMixin {
    @Inject(
-      method = {"jump"},
+      method = {"Lnet/minecraft/class_1309;method_6043()V"},
       at = {@At("TAIL")}
    )
    public void jumpInject(CallbackInfo ci) {
@@ -26,7 +26,7 @@ public class LivingEntityMixin {
    }
 
    @Inject(
-      method = {"getHandSwingDuration"},
+      method = {"Lnet/minecraft/class_1309;method_6028()I"},
       at = {@At("HEAD")},
       cancellable = true
    )

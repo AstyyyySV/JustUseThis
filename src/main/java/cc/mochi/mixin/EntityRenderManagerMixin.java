@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({EntityRenderManager.class})
 public class EntityRenderManagerMixin {
    @Inject(
-      method = {"render"},
+      method = {"Lnet/minecraft/class_898;method_72976(Lnet/minecraft/class_10017;Lnet/minecraft/class_12075;DDDLnet/minecraft/class_4587;Lnet/minecraft/class_11659;)V"},
       at = {@At("HEAD")}
    )
    private void mochi$beginOutline(
@@ -33,7 +33,7 @@ public class EntityRenderManagerMixin {
    }
 
    @Inject(
-      method = {"getAndUpdateRenderState"},
+      method = {"Lnet/minecraft/class_898;method_72977(Lnet/minecraft/class_1297;F)Lnet/minecraft/class_10017;"},
       at = {@At("RETURN")}
    )
    private void mochi$tagOutline(Entity entity, float tickProgress, CallbackInfoReturnable<EntityRenderState> cir) {
@@ -41,7 +41,7 @@ public class EntityRenderManagerMixin {
    }
 
    @Inject(
-      method = {"render"},
+      method = {"Lnet/minecraft/class_898;method_72976(Lnet/minecraft/class_10017;Lnet/minecraft/class_12075;DDDLnet/minecraft/class_4587;Lnet/minecraft/class_11659;)V"},
       at = {@At("RETURN")}
    )
    private void mochi$endOutline(

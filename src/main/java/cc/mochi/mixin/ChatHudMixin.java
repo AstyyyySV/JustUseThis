@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin({ChatHud.class})
 public class ChatHudMixin {
    @ModifyVariable(
-      method = {"addMessage(Lnet/minecraft/text/Text;)V"},
+      method = {"Lnet/minecraft/class_338;method_1812(Lnet/minecraft/class_2561;)V"},
       at = @At("HEAD"),
       argsOnly = true
    )

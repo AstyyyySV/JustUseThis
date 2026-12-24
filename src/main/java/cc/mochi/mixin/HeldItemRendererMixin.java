@@ -12,10 +12,10 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin({HeldItemRenderer.class})
 public class HeldItemRendererMixin {
    @WrapOperation(
-      method = {"updateHeldItems"},
+      method = {"Lnet/minecraft/class_759;method_3220()V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/network/ClientPlayerEntity;getMainHandStack()Lnet/minecraft/item/ItemStack;"
+         target = "Lnet/minecraft/class_746;method_6047()Lnet/minecraft/class_1799;"
       )}
    )
    private ItemStack mochi$visualMainHand(ClientPlayerEntity player, Operation<ItemStack> original) {
@@ -23,10 +23,10 @@ public class HeldItemRendererMixin {
    }
 
    @WrapOperation(
-      method = {"updateHeldItems"},
+      method = {"Lnet/minecraft/class_759;method_3220()V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/network/ClientPlayerEntity;getHandEquippingProgress(F)F"
+         target = "Lnet/minecraft/class_746;method_75194(F)F"
       )}
    )
    private float mochi$visualEquipProgress(ClientPlayerEntity player, float baseTime, Operation<Float> original) {
@@ -34,10 +34,10 @@ public class HeldItemRendererMixin {
    }
 
    @WrapOperation(
-      method = {"getHandRenderType"},
+      method = {"Lnet/minecraft/class_759;method_33303(Lnet/minecraft/class_746;)Lnet/minecraft/class_759$class_5773;"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/network/ClientPlayerEntity;getMainHandStack()Lnet/minecraft/item/ItemStack;"
+         target = "Lnet/minecraft/class_746;method_6047()Lnet/minecraft/class_1799;"
       )}
    )
    private static ItemStack mochi$visualHandChoice(ClientPlayerEntity player, Operation<ItemStack> original) {

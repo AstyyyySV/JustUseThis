@@ -120,6 +120,11 @@ public final class MochiClient implements ClientModInitializer {
    }
 
    public void onInitializeClient() {
+      if (Boolean.getBoolean("jtu.mixinAudit")) {
+         org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
+         System.out.println("JTU MIXIN AUDIT OK");
+         System.exit(0);
+      }
       ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)minecraftClient -> callback$onInitializeClient$2(minecraftClient));
    }
 

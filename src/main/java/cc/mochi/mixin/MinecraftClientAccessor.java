@@ -9,18 +9,18 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin({MinecraftClient.class})
 public interface MinecraftClientAccessor {
-   @Invoker("doItemUse")
+   @Invoker("method_1583()V")
    void invokeDoItemUse();
 
-   @Accessor("itemUseCooldown")
+   @Accessor("field_1752:I")
    void setItemUseCooldown(int intValue);
 
-   @Invoker("doAttack")
+   @Invoker("method_1536()Z")
    boolean invokeDoAttack();
 
-   @Accessor("crosshairTarget")
+   @Accessor("field_1765:Lnet/minecraft/class_239;")
    void setCrosshairTarget(HitResult hitResult);
 
-   @Accessor("mouse")
+   @Accessor("field_1729:Lnet/minecraft/class_312;")
    Mouse getMouse();
 }

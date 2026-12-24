@@ -72,7 +72,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    private Dynamic field_52750;
 
    @Inject(
-      method = {"run"},
+      method = {"Lnet/minecraft/class_310;method_1514()V"},
       at = {@At("HEAD")}
    )
    public void runInject(CallbackInfo ci) {
@@ -87,7 +87,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"handleBlockBreaking"},
+      method = {"Lnet/minecraft/class_310;method_1590(Z)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -121,7 +121,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"tick"},
+      method = {"Lnet/minecraft/class_310;method_1574()V"},
       at = {@At("HEAD")}
    )
    private void onTick(CallbackInfo ci) {
@@ -139,7 +139,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"tick"},
+      method = {"Lnet/minecraft/class_310;method_1574()V"},
       at = {@At("TAIL")}
    )
    private void onTickEnd(CallbackInfo ci) {
@@ -151,7 +151,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"doItemUse"},
+      method = {"Lnet/minecraft/class_310;method_1583()V"},
       at = {@At("RETURN")}
    )
    public final void doItemUseReturnInject(CallbackInfo ci) {
@@ -167,7 +167,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"stop"},
+      method = {"Lnet/minecraft/class_310;method_1490()V"},
       at = {@At("HEAD")}
    )
    public void stopInject(CallbackInfo ci) {
@@ -186,7 +186,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"onDisconnected"},
+      method = {"Lnet/minecraft/class_310;method_55505()V"},
       at = {@At("HEAD")}
    )
    public final void onDisconnected(CallbackInfo ci) {
@@ -200,7 +200,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"handleBlockBreaking"},
+      method = {"Lnet/minecraft/class_310;method_1590(Z)V"},
       at = {@At("RETURN")}
    )
    public void handleBlockBreakingReturnInject(boolean breaking, CallbackInfo ci) {
@@ -216,7 +216,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"doAttack"},
+      method = {"Lnet/minecraft/class_310;method_1536()Z"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -273,7 +273,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"doAttack"},
+      method = {"Lnet/minecraft/class_310;method_1536()Z"},
       at = {@At("RETURN")}
    )
    public final void doAttackReturnInject(CallbackInfoReturnable<Boolean> cir) {
@@ -289,7 +289,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"doItemUse"},
+      method = {"Lnet/minecraft/class_310;method_1583()V"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -329,7 +329,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
    }
 
    @Inject(
-      method = {"setWorld"},
+      method = {"Lnet/minecraft/class_310;method_18097(Lnet/minecraft/class_638;Z)V"},
       at = {@At("HEAD")}
    )
    public void onWorldChangeInject(ClientWorld newWorld, boolean isNewWorld, CallbackInfo ci) {

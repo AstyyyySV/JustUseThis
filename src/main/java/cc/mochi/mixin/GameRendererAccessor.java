@@ -8,9 +8,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin({GameRenderer.class})
 public interface GameRendererAccessor {
-   @Accessor("fogRenderer")
+   @Accessor("field_60793:Lnet/minecraft/class_758;")
    FogRenderer getFogRenderer();
 
-   @Accessor("guiRenderer")
+   @Accessor("field_59965:Lnet/minecraft/class_11228;")
    GuiRenderer getGuiRenderer();
 }

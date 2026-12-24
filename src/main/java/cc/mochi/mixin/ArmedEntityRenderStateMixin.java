@@ -12,10 +12,10 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin({ArmedEntityRenderState.class})
 public class ArmedEntityRenderStateMixin {
    @WrapOperation(
-      method = {"updateRenderState"},
+      method = {"Lnet/minecraft/class_10426;method_65577(Lnet/minecraft/class_1309;Lnet/minecraft/class_10426;Lnet/minecraft/class_10442;F)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/LivingEntity;getMainHandStack()Lnet/minecraft/item/ItemStack;"
+         target = "Lnet/minecraft/class_1309;method_6047()Lnet/minecraft/class_1799;"
       )}
    )
    private static ItemStack mochi$visualMainHand(LivingEntity entity, Operation<ItemStack> original) {

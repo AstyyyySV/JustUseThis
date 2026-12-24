@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class ExampleMixin {
    @Inject(
       at = {@At("HEAD")},
-      method = {"loadWorld"}
+      method = {"Lnet/minecraft/server/MinecraftServer;method_3735()V"}
    )
    private void init(CallbackInfo info) {
    }

@@ -7,6 +7,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin({Input.class})
 public interface InputAccessor {
-   @Accessor("movementVector")
+   @Accessor("field_55868:Lnet/minecraft/class_241;")
    void setMovementVector(Vec2f vec2f);
 }

@@ -29,7 +29,7 @@ public class ClientPlayerMovementMixin {
    private float field_3925;
 
    @Inject(
-      method = {"tick"},
+      method = {"Lnet/minecraft/class_746;method_5773()V"},
       at = {@At("HEAD")}
    )
    private void restoreRotationStepOrigin(CallbackInfo ci) {
@@ -38,7 +38,7 @@ public class ClientPlayerMovementMixin {
    }
 
    @Inject(
-      method = {"sendMovementPackets"},
+      method = {"Lnet/minecraft/class_746;method_3136()V"},
       at = {@At("HEAD")}
    )
    private void beforeMovementSend(CallbackInfo ci) {
@@ -52,7 +52,7 @@ public class ClientPlayerMovementMixin {
    }
 
    @Inject(
-      method = {"sendMovementPackets"},
+      method = {"Lnet/minecraft/class_746;method_3136()V"},
       at = {@At("RETURN")}
    )
    private void afterMovementSend(CallbackInfo ci) {

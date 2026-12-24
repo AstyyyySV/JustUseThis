@@ -42,7 +42,7 @@ public class GameRendererMixin {
    private FogRenderer field_60793;
 
    @Inject(
-      method = {"render(Lnet/minecraft/client/render/RenderTickCounter;Z)V"},
+      method = {"Lnet/minecraft/class_757;method_3192(Lnet/minecraft/class_9779;Z)V"},
       at = {@At("TAIL")}
    )
    private void mochi$endStreamFrame(RenderTickCounter tickCounter, boolean tick, CallbackInfo ci) {
@@ -50,10 +50,10 @@ public class GameRendererMixin {
    }
 
    @Inject(
-      method = {"renderWorld"},
+      method = {"Lnet/minecraft/class_757;method_3188(Lnet/minecraft/class_9779;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/util/ObjectAllocator;Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V",
+         target = "Lnet/minecraft/class_761;method_22710(Lnet/minecraft/class_9922;Lnet/minecraft/class_9779;ZLnet/minecraft/class_4184;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V",
          shift = Shift.AFTER
       )}
    )
@@ -62,10 +62,10 @@ public class GameRendererMixin {
    }
 
    @Inject(
-      method = {"renderWorld"},
+      method = {"Lnet/minecraft/class_757;method_3188(Lnet/minecraft/class_9779;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/render/GameRenderer;renderHand(FZLorg/joml/Matrix4f;)V"
+         target = "Lnet/minecraft/class_757;method_3172(FZLorg/joml/Matrix4f;)V"
       )}
    )
    private void renderHand(RenderTickCounter tickCounter, CallbackInfo ci) {
@@ -86,7 +86,7 @@ public class GameRendererMixin {
    }
 
    @Inject(
-      method = {"tiltViewWhenHurt(Lnet/minecraft/client/util/math/MatrixStack;F)V"},
+      method = {"Lnet/minecraft/class_757;method_3198(Lnet/minecraft/class_4587;F)V"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -97,10 +97,10 @@ public class GameRendererMixin {
    }
 
    @WrapOperation(
-      method = {"render(Lnet/minecraft/client/render/RenderTickCounter;Z)V"},
+      method = {"Lnet/minecraft/class_757;method_3192(Lnet/minecraft/class_9779;Z)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/gui/screen/Screen;renderWithTooltip(Lnet/minecraft/client/gui/DrawContext;IIF)V"
+         target = "Lnet/minecraft/class_437;method_47413(Lnet/minecraft/class_332;IIF)V"
       )}
    )
    private void mochi$renderScreenForStream(Screen screen, DrawContext context, int mouseX, int mouseY, float delta, Operation<Void> original) {
@@ -112,10 +112,10 @@ public class GameRendererMixin {
    }
 
    @Inject(
-      method = {"renderHand"},
+      method = {"Lnet/minecraft/class_757;method_3172(FZLorg/joml/Matrix4f;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/network/ClientPlayerEntity;I)V"
+         target = "Lnet/minecraft/class_759;method_22976(FLnet/minecraft/class_4587;Lnet/minecraft/class_11659;Lnet/minecraft/class_746;I)V"
       )}
    )
    private void mochi$beginHandOutline(float tickProgress, boolean sleeping, Matrix4f positionMatrix, CallbackInfo ci) {
@@ -134,10 +134,10 @@ public class GameRendererMixin {
    }
 
    @Inject(
-      method = {"renderHand"},
+      method = {"Lnet/minecraft/class_757;method_3172(FZLorg/joml/Matrix4f;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/network/ClientPlayerEntity;I)V",
+         target = "Lnet/minecraft/class_759;method_22976(FLnet/minecraft/class_4587;Lnet/minecraft/class_11659;Lnet/minecraft/class_746;I)V",
          shift = Shift.AFTER
       )}
    )
@@ -152,7 +152,7 @@ public class GameRendererMixin {
    }
 
    @Inject(
-      method = {"renderWorld"},
+      method = {"Lnet/minecraft/class_757;method_3188(Lnet/minecraft/class_9779;)V"},
       at = {@At("TAIL")}
    )
    private void onRenderWorldTail(RenderTickCounter tickCounter, CallbackInfo ci) {

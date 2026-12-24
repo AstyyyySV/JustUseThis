@@ -15,10 +15,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({Camera.class})
 public abstract class CameraMixin {
    @Redirect(
-      method = {"update"},
+      method = {"Lnet/minecraft/class_4184;method_19321(Lnet/minecraft/class_1937;Lnet/minecraft/class_1297;ZZF)V"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/Entity;getYaw(F)F"
+         target = "Lnet/minecraft/class_1297;method_5705(F)F"
       )
    )
    private float redirectCameraYaw(Entity entity, float tickDelta) {
@@ -34,7 +34,7 @@ public abstract class CameraMixin {
    protected abstract void method_19327(double doubleValue, double doubleValue2, double doubleValue3);
 
    @Inject(
-      method = {"update"},
+      method = {"Lnet/minecraft/class_4184;method_19321(Lnet/minecraft/class_1937;Lnet/minecraft/class_1297;ZZF)V"},
       at = {@At("TAIL")}
    )
    private void onCameraUpdate(World world, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
@@ -49,10 +49,10 @@ public abstract class CameraMixin {
    protected abstract void method_19325(float floatValue, float floatValue2);
 
    @Redirect(
-      method = {"update"},
+      method = {"Lnet/minecraft/class_4184;method_19321(Lnet/minecraft/class_1937;Lnet/minecraft/class_1297;ZZF)V"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/Entity;getPitch(F)F"
+         target = "Lnet/minecraft/class_1297;method_5695(F)F"
       )
    )
    private float redirectCameraPitch(Entity entity, float tickDelta) {

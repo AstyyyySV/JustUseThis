@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({ClientPlayNetworkHandler.class})
 public class ClientPlayNetworkHandlerMixin {
    @Inject(
-      method = {"onEntityStatus(Lnet/minecraft/network/packet/s2c/play/EntityStatusS2CPacket;)V"},
+      method = {"Lnet/minecraft/class_634;method_11148(Lnet/minecraft/class_2663;)V"},
       at = {@At("HEAD")}
    )
    private void mochi$onEntityStatus(EntityStatusS2CPacket packet, CallbackInfo ci) {
@@ -33,7 +33,7 @@ public class ClientPlayNetworkHandlerMixin {
    }
 
    @Inject(
-      method = {"onPlayerRespawn(Lnet/minecraft/network/packet/s2c/play/PlayerRespawnS2CPacket;)V"},
+      method = {"Lnet/minecraft/class_634;method_11117(Lnet/minecraft/class_2724;)V"},
       at = {@At("TAIL")}
    )
    private void mochi$onPlayerRespawn(PlayerRespawnS2CPacket packet, CallbackInfo ci) {

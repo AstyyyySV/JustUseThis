@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({ChatScreen.class})
 public class ChatScreenMixin {
    @Inject(
-      method = {"sendMessage"},
+      method = {"Lnet/minecraft/class_408;method_44056(Ljava/lang/String;Z)V"},
       at = {@At("HEAD")},
       cancellable = true
    )

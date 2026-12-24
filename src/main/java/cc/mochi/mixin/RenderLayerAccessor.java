@@ -7,9 +7,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin({RenderLayer.class})
 public interface RenderLayerAccessor {
-   @Accessor("renderSetup")
+   @Accessor("field_64013:Lnet/minecraft/class_12247;")
    RenderSetup mochi$getRenderSetup();
 
-   @Accessor("name")
+   @Accessor("field_64011:Ljava/lang/String;")
    String mochi$getName();
 }

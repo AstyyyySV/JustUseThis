@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({LightmapTextureManager.class})
 public class LightmapTextureManagerMixin {
    @Inject(
-      method = {"getBrightness(Lnet/minecraft/world/dimension/DimensionType;I)F"},
+      method = {"Lnet/minecraft/class_765;method_23284(Lnet/minecraft/class_2874;I)F"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -24,7 +24,7 @@ public class LightmapTextureManagerMixin {
    }
 
    @Inject(
-      method = {"getBrightness(FI)F"},
+      method = {"Lnet/minecraft/class_765;method_62226(FI)F"},
       at = {@At("HEAD")},
       cancellable = true
    )

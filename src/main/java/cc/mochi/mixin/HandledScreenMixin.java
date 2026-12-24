@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({HandledScreen.class})
 public abstract class HandledScreenMixin {
    @Inject(
-      method = {"mouseScrolled"},
+      method = {"Lnet/minecraft/class_465;method_25401(DDDD)Z"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -29,7 +29,7 @@ public abstract class HandledScreenMixin {
    }
 
    @Inject(
-      method = {"mouseDragged"},
+      method = {"Lnet/minecraft/class_465;method_25403(Lnet/minecraft/class_11909;DD)Z"},
       at = {@At("HEAD")},
       cancellable = true
    )
@@ -41,7 +41,7 @@ public abstract class HandledScreenMixin {
    }
 
    @Inject(
-      method = {"mouseReleased"},
+      method = {"Lnet/minecraft/class_465;method_25406(Lnet/minecraft/class_11909;)Z"},
       at = {@At("HEAD")}
    )
    private void mochi$mouseReleased(Click click, CallbackInfoReturnable<Boolean> cir) {
@@ -52,7 +52,7 @@ public abstract class HandledScreenMixin {
    }
 
    @Inject(
-      method = {"mouseClicked"},
+      method = {"Lnet/minecraft/class_465;method_25402(Lnet/minecraft/class_11909;Z)Z"},
       at = {@At("HEAD")}
    )
    private void mochi$mouseClicked(Click click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {

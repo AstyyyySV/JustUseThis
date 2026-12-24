@@ -8,18 +8,18 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin({HandledScreen.class})
 public interface HandledScreenAccessor {
-   @Invoker("getSlotAt")
+   @Invoker("method_64240(DD)Lnet/minecraft/class_1735;")
    Slot invokeGetSlotAt(double doubleValue, double doubleValue2);
 
-   @Accessor("focusedSlot")
+   @Accessor("field_2787:Lnet/minecraft/class_1735;")
    Slot getFocusedSlot();
 
-   @Accessor("focusedSlot")
+   @Accessor("field_2787:Lnet/minecraft/class_1735;")
    void setFocusedSlot(Slot slot);
 
-   @Accessor("y")
+   @Accessor("field_2800:I")
    int getY();
 
-   @Accessor("x")
+   @Accessor("field_2776:I")
    int getX();
 }

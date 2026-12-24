@@ -7,6 +7,6 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin({Mouse.class})
 public interface MouseHandlerAccessor {
-   @Invoker("onMouseButton")
+   @Invoker("method_1601(JLnet/minecraft/class_11910;I)V")
    void press(long longValue, MouseInput mouseInput, int intValue);
 }

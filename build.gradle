@@ -19,6 +19,14 @@ dependencies {
     implementation files('src/main/resources/META-INF/jars/orbit-0.2.4.jar', 'src/main/resources/META-INF/jars/norbit-1.2.0.jar')
 }
 
+// CI only: starts the remapped jar in a real game and applies every mixin.
+configurations { productionRuntimeMods }
+dependencies { productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}" }
+tasks.register('mixinAudit', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    jvmArgs.add('-Djtu.mixinAudit=true')
+    useXVFB = true
+}
+
 loom {
     mixin {
         useLegacyMixinAp = false

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({ItemRenderState.class})
 public class ItemRenderStateMixin {
    @Inject(
-      method = {"render"},
+      method = {"Lnet/minecraft/class_10444;method_65604(Lnet/minecraft/class_4587;Lnet/minecraft/class_11659;III)V"},
       at = {@At("RETURN")}
    )
    private void mochi$exitItem(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, int overlay, int outlineColors, CallbackInfo ci) {
@@ -20,7 +20,7 @@ public class ItemRenderStateMixin {
    }
 
    @Inject(
-      method = {"render"},
+      method = {"Lnet/minecraft/class_10444;method_65604(Lnet/minecraft/class_4587;Lnet/minecraft/class_11659;III)V"},
       at = {@At("HEAD")}
    )
    private void mochi$enterItem(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, int overlay, int outlineColors, CallbackInfo ci) {

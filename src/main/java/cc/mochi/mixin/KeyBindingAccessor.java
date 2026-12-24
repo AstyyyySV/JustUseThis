@@ -7,12 +7,12 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin({KeyBinding.class})
 public interface KeyBindingAccessor {
-   @Accessor("timesPressed")
+   @Accessor("field_1661:I")
    int getTimesPressed();
 
-   @Accessor("boundKey")
+   @Accessor("field_1655:Lnet/minecraft/class_3675$class_306;")
    Key getBoundKey();
 
-   @Accessor("timesPressed")
+   @Accessor("field_1661:I")
    void setTimesPressed(int intValue);
 }

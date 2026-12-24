@@ -31,10 +31,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin({ClientPlayerInteractionManager.class})
 public class ClientPlayerInteractionManagerMixin {
    @Inject(
-      method = {"attackWithPiercingWeapon"},
+      method = {"Lnet/minecraft/class_636;method_75407(Lnet/minecraft/class_12125;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/network/ClientPlayerInteractionManager;syncSelectedSlot()V",
+         target = "Lnet/minecraft/class_636;method_2911()V",
          shift = Shift.AFTER
       )}
    )
@@ -43,7 +43,7 @@ public class ClientPlayerInteractionManagerMixin {
    }
 
    @Inject(
-      method = {"interactBlock"},
+      method = {"Lnet/minecraft/class_636;method_2896(Lnet/minecraft/class_746;Lnet/minecraft/class_1268;Lnet/minecraft/class_3965;)Lnet/minecraft/class_1269;"},
       at = {@At("HEAD")}
    )
    private void onInteractBlock(ClientPlayerEntity player, Hand hand, BlockHitResult hitResult, CallbackInfoReturnable<ActionResult> cir) {
@@ -52,10 +52,10 @@ public class ClientPlayerInteractionManagerMixin {
    }
 
    @Inject(
-      method = {"attackEntity"},
+      method = {"Lnet/minecraft/class_636;method_2918(Lnet/minecraft/class_1657;Lnet/minecraft/class_1297;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/network/ClientPlayerInteractionManager;syncSelectedSlot()V",
+         target = "Lnet/minecraft/class_636;method_2911()V",
          shift = Shift.AFTER
       )}
    )
@@ -72,10 +72,10 @@ public class ClientPlayerInteractionManagerMixin {
    }
 
    @Inject(
-      method = {"stopUsingItem"},
+      method = {"Lnet/minecraft/class_636;method_2897(Lnet/minecraft/class_1657;)V"},
       at = {@At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/player/PlayerEntity;stopUsingItem()V"
+         target = "Lnet/minecraft/class_1657;method_6075()V"
       )}
    )
    private void observeBowRelease(PlayerEntity player, CallbackInfo ci) {
@@ -87,10 +87,10 @@ public class ClientPlayerInteractionManagerMixin {
    @Mixin({ClientPlayerInteractionManager.class})
    public interface ClientPlayerInteractionManagerAccessor {
       @Mutable
-      @Accessor("blockBreakingCooldown")
+      @Accessor("field_3716:I")
       void setBlockBreakingCooldown(int intValue);
 
-      @Invoker("syncSelectedSlot")
+      @Invoker("method_2911()V")
       void mochi$syncSelectedSlot();
    }
 }

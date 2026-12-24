@@ -6,9 +6,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin({LivingEntity.class})
 public interface LivingEntityAccessor {
-   @Accessor("ticksSinceLastAttack")
+   @Accessor("field_6273:I")
    void setTicksSinceLastAttack(int intValue);
 
-   @Accessor("jumpingCooldown")
+   @Accessor("field_6228:I")
    void setJumpingCooldown(int intValue);
 }
