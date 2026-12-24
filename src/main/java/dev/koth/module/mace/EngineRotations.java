@@ -18,6 +18,14 @@ public final class EngineRotations {
         return true;
     }
 
+    static void check() {}
+
+    /** Uses the held item without targeting a block. */
+    public static void useItem() {
+        var mc = MinecraftClient.getInstance();
+        useOn(BlockHitResult.createMissed(mc.player.getEyePos(), net.minecraft.util.math.Direction.UP, mc.player.getBlockPos()));
+    }
+
     public static void useOn(HitResult target) {
         var mc = MinecraftClient.getInstance();
         ActionResult result;

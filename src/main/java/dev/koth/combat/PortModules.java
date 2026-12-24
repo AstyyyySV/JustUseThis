@@ -19,7 +19,6 @@ final class PortModules {
         register.accept(new dev.koth.module.mace.FastPearlCatch());
         register.accept(new dev.koth.module.mace.DiagonalPearlCatch());
         register.accept(new dev.koth.module.mace.WindNoFall());
-        register.accept(new dev.koth.module.mace.WindPearlLaunch());
         register.accept(new dev.koth.module.mace.TripleTap());
         register.accept(new dev.koth.module.mace.MacePrediction());
         register.accept(new dev.koth.module.spear.ExtendedReach());

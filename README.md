@@ -46,9 +46,9 @@ O projeto é destinado a singleplayer, bots, gravações e ambientes em que o us
 
 ## Aba KOTH
 
-49 módulos de combate portados, listados com o prefixo "K ". Só funcionam no singleplayer.
+48 módulos de combate portados, listados com o prefixo "K ". Só funcionam no singleplayer.
 
-- Fora: Auto Mace, Crystal Aura e Silent Aura do KOTH (dependem de código que não foi incluído). Use o Auto Mace e o Auto Crystal do JustUseThis.
+- Fora: Auto Mace, Crystal Aura, Silent Aura e Wind Pearl Launch do KOTH (dependem de código que não foi incluído). Use o Auto Mace e o Auto Crystal do JustUseThis.
 - Os desenhos no mundo (caixas e linhas) desses módulos não são renderizados.
 - O módulo Self Destruct foi removido do menu.
 - Os mixins agora são remapeados pelo Loom (`useLegacyMixinAp = false`).
