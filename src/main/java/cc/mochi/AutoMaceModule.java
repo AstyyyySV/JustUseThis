@@ -10,6 +10,8 @@ import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
@@ -18,7 +20,7 @@ import net.minecraft.util.math.Vec3d;
 
 /**
  * Mace combat: aims while you fall, swaps to the best mace and smashes, breaks or drains shields, and can launch you
- * again for a second hit (ReMace). Singleplayer only.
+ * again for a second hit (ReMace). On servers it only attacks mobs and plugin NPCs, never real players.
  */
 public class AutoMaceModule extends Module implements AttackInputBlocker {
    private enum Stage { NONE, WIND, EQUIP, JUMP, GLIDE, CLIMB, UNEQUIP, FALL }
@@ -41,7 +43,8 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    private final DoubleSetting hitChance = new DoubleSetting("Hit Chance (%)", 0.0, 100.0, 100.0, 1.0);
    // Aim
    private final ChoiceSetting aimMode = new ChoiceSetting("Aim Mode", "Smooth", "Smooth", "Instant", "Silent");
-   private final DoubleSetting aimSpeed = new DoubleSetting("Aim Speed (deg/s)", 30.0, 1440.0, 540.0, 10.0);
+   private final DoubleSetting aimSpeed = new DoubleSetting("Aim Speed (deg/s)", 30.0, 1440.0, 720.0, 10.0);
+   private final DoubleSetting smoothness = new DoubleSetting("Smoothness", 1.0, 10.0, 4.0, 0.5);
    private final ChoiceSetting aimPoint = new ChoiceSetting("Aim Point", "Body", "Head", "Body", "Feet");
    private final DoubleSetting predict = new DoubleSetting("Predict (ticks)", 0.0, 10.0, 2.0, 0.5);
    private final BooleanSetting airSteer = new BooleanSetting("Air Steering", true);
@@ -84,14 +87,14 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    private boolean pressedJump;
 
    public AutoMaceModule() {
-      this("Auto Mace", "Smash, stun slam, shield drain and ReMace.", ModuleCategory.COMBAT);
+      this("Auto Mace", "Smash, stun slam, shield drain and ReMace (servers: NPCs/mobs).", ModuleCategory.COMBAT);
    }
 
    protected AutoMaceModule(String name, String description, ModuleCategory category) {
       super(name, description, category);
       addSettings(targets, priority, aimRange, hitRange, fov, throughWalls, ignoreFriends, ignoreInvisible,
             trigger, requireWeapon, minFall, cooldown, reaction, hitChance,
-            aimMode, aimSpeed, aimPoint, predict, airSteer,
+            aimMode, aimSpeed, smoothness, aimPoint, predict, airSteer,
             maceChoice, densityHeight, swapBack, swapBackDelay,
             shieldMode, checkFacing, slamDelay, slamChance, drainHits,
             reMace, reMethod, reDelay, reHeight, climbPitch, maxRockets, rocketDelay, reChain, reTimeout);
@@ -144,7 +147,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
 
    @EventHandler
    private void onTick(TickEvent event) {
-      if (!Combat.ready()) {
+      if (!usable()) {
          if (stage != Stage.NONE || previousSlot >= 0 || target != null) reset();
          return;
       }
@@ -174,7 +177,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       }
       CombatActionCoordinator.checkCondition2();
       steer();
-      if (aimMode.equals("Instant")) Combat.turn(point(target), 360.0F);
+      if (aimMode.equals("Instant")) Combat.turn(point(target, 1.0F), 360.0F);
 
       if (Combat.reach(target) > hitRange.getValue() || !triggered()) {
          inRangeTicks = 0;
@@ -253,16 +256,34 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       };
    }
 
+   private boolean usable() {
+      return mc.player != null && mc.world != null && mc.interactionManager != null && mc.currentScreen == null
+            && mc.player.isAlive() && !mc.player.isSpectator();
+   }
+
+   /** On a server, real accounts are never targets: plugin NPCs use version 2 UUIDs. */
+   private boolean allowed(LivingEntity living) {
+      return mc.isInSingleplayer() || !(living instanceof PlayerEntity) || living.getUuid().version() == 2;
+   }
+
+   private boolean candidate(LivingEntity living) {
+      return allowed(living)
+            && Combat.valid(living, targets.getSelected(), ignoreFriends.isOn(), ignoreInvisible.isOn())
+            && Combat.reach(living) <= Math.max(aimRange.getValue(), hitRange.getValue())
+            && (fov.getValue() >= 360.0 || Combat.yawDifference(living) <= fov.getValue() / 2.0)
+            && (throughWalls.isOn() || mc.player.canSee(living));
+   }
+
    private LivingEntity findTarget() {
+      // Stay on the same one while it is still good, so the camera does not jump between close targets.
+      // Switch only when the current one is out of hitting distance.
+      if (target != null && target.getEntityWorld() == mc.world && candidate(target)
+            && Combat.reach(target) <= hitRange.getValue() + 0.5) return target;
       LivingEntity best = null;
       double bestScore = Double.MAX_VALUE;
       for (Entity entity : mc.world.getEntities()) {
-         if (!(entity instanceof LivingEntity living)
-               || !Combat.valid(living, targets.getSelected(), ignoreFriends.isOn(), ignoreInvisible.isOn())) continue;
+         if (!(entity instanceof LivingEntity living) || !candidate(living)) continue;
          double distance = Combat.reach(living);
-         if (distance > Math.max(aimRange.getValue(), hitRange.getValue())) continue;
-         if (fov.getValue() < 360.0 && Combat.yawDifference(living) > fov.getValue() / 2.0) continue;
-         if (!throughWalls.isOn() && !mc.player.canSee(living)) continue;
          double score = switch (priority.getSelected()) {
             case "Angle" -> Combat.yawDifference(living);
             case "Health" -> living.getHealth() + living.getAbsorptionAmount();
@@ -297,21 +318,24 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       return best;
    }
 
-   private Vec3d point(LivingEntity entity) {
+   /** Aim point at the position drawn this frame (tickDelta), not the last tick's, to avoid stutter. */
+   private Vec3d point(LivingEntity entity, float tickDelta) {
       double height = switch (aimPoint.getSelected()) {
          case "Head" -> entity.getStandingEyeHeight();
          case "Feet" -> 0.2;
          default -> entity.getHeight() * 0.55;
       };
       double ticks = predict.getValue();
-      return new Vec3d(entity.getX() + (entity.getX() - entity.lastX) * ticks, entity.getY() + height,
-            entity.getZ() + (entity.getZ() - entity.lastZ) * ticks);
+      return entity.getLerpedPos(tickDelta).add((entity.getX() - entity.lastX) * ticks, height,
+            (entity.getZ() - entity.lastZ) * ticks);
    }
 
    private void steer() {
       if (!airSteer.isOn() || aimMode.equals("Silent")) return;
       double dx = target.getX() - mc.player.getX(), dz = target.getZ() - mc.player.getZ();
-      boolean forward = dx * dx + dz * dz > 1.0 && Combat.yawDifference(target) < 40.0F;
+      float angle = Combat.yawDifference(target);
+      // Two thresholds, so the key does not flicker on and off.
+      boolean forward = dx * dx + dz * dz > (pressedForward ? 0.5 : 1.2) && angle < (pressedForward ? 60.0F : 35.0F);
       if (forward) {
          mc.options.forwardKey.setPressed(true);
          pressedForward = true;
@@ -321,15 +345,27 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       }
    }
 
-   /** Smooth aim runs every frame so the camera does not jump 20 times a second. */
+   /** Smooth aim runs every frame: fast while far from the target, easing in as it arrives. */
    @EventHandler
    private void onRender(Render2DEvent event) {
       long now = System.nanoTime();
-      float seconds = Math.min(0.05F, (now - lastFrame) / 1.0E9F);
+      float seconds = Math.min(0.1F, (now - lastFrame) / 1.0E9F);
       lastFrame = now;
-      if (!aimMode.equals("Smooth") || target == null || !target.isAlive() || !Combat.ready()) return;
-      if (!canSmash() && stage != Stage.FALL) return;
-      Combat.turn(point(target), aimSpeed.floatValue() * seconds);
+      if (!aimMode.equals("Smooth") || target == null || !target.isAlive() || !usable()) return;
+      if (stage != Stage.FALL && (mc.player.isOnGround() || mc.player.isGliding() || pickMace() < 0
+            || mc.player.getVelocity().y > 0.0 && mc.player.fallDistance <= 0.0)) return;
+      Vec3d point = point(target, mc.getRenderTickCounter().getTickProgress(true));
+      float[] to = Combat.rotationTo(point);
+      double dx = point.x - mc.player.getX(), dz = point.z - mc.player.getZ();
+      // Right above the target the horizontal angle is meaningless and would spin the camera.
+      float yaw = dx * dx + dz * dz < 0.16 ? 0.0F : MathHelper.wrapDegrees(to[0] - mc.player.getYaw());
+      float pitch = to[1] - mc.player.getPitch();
+      float distance = (float) Math.sqrt(yaw * yaw + pitch * pitch);
+      if (distance < 0.05F) return;
+      float eased = distance * (1.0F - (float) Math.exp(-seconds * 60.0F / smoothness.floatValue()));
+      float part = Math.min(eased, aimSpeed.floatValue() * seconds) / distance;
+      // Same path as the mouse (which counts 0.15 degrees per unit), so the camera interpolates normally.
+      mc.player.changeLookDirection(yaw * part / 0.15, pitch * part / 0.15);
    }
 
    // ---- ReMace ------------------------------------------------------------------------------
