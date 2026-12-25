@@ -15,7 +15,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 
-/** Connects the ported modules to JustUseThis. Everything reports "off" outside singleplayer. */
+/** Connects the ported modules to JustUseThis. Everything reports "off" where Access does not allow it. */
 public final class KothBridge implements PortHost {
    private final Map<String, KothModule> modules = new LinkedHashMap<>();
 
@@ -45,7 +45,7 @@ public final class KothBridge implements PortHost {
    @Override
    public boolean enabled(String module) {
       KothModule found = this.modules.get(module);
-      return found != null && found.isEnabled() && MinecraftClient.getInstance().isInSingleplayer();
+      return found != null && found.isEnabled() && cc.mochi.combat.Access.allowed();
    }
 
    @Override

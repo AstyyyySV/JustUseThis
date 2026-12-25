@@ -15,7 +15,7 @@ public final class KothModule extends Module {
    private final Map<String, Supplier<JsonElement>> values = new HashMap<>();
 
    KothModule(JsonObject entry) {
-      super("K " + entry.get("name").getAsString(), "KOTH combat module (singleplayer only)", -1, ModuleCategory.KOTH);
+      super("K " + entry.get("name").getAsString(), "KOTH combat module (singleplayer / NPCs)", -1, ModuleCategory.KOTH);
       this.portName = entry.get("name").getAsString();
       for (JsonElement element : entry.getAsJsonArray("settings")) {
          this.register(element.getAsJsonArray());
@@ -103,9 +103,8 @@ public final class KothModule extends Module {
 
    @Override
    public void onEnable() {
-      if (mc.world != null && !mc.isInSingleplayer()) {
-         this.setEnabled(false);
-         return;
+      if (mc.world != null && !cc.mochi.combat.Access.allowed() && mc.player != null) {
+         mc.player.sendMessage(net.minecraft.text.Text.literal(getName() + ": parado enquanto houver outro jogador online"), true);
       }
       Port.sync();
    }

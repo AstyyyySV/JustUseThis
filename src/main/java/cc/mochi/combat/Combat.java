@@ -23,10 +23,10 @@ public final class Combat {
 
    private Combat() {}
 
-   /** The combat modules only work in your own singleplayer world. */
+   /** In a world, alive, no screen open, and on a world or server where the modules are allowed. */
    public static boolean ready() {
       return mc.player != null && mc.world != null && mc.interactionManager != null && mc.currentScreen == null
-            && mc.isInSingleplayer() && mc.player.isAlive() && !mc.player.isSpectator();
+            && Access.allowed() && mc.player.isAlive() && !mc.player.isSpectator();
    }
 
    public static boolean weapon(ItemStack stack) {

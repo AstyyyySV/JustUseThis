@@ -22,7 +22,7 @@ import net.minecraft.network.packet.s2c.play.EntityPositionSyncS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityS2CPacket;
 import net.minecraft.util.math.Box;
 
-/** Holds back your opponent's movement for a moment so you can still hit where they were. Singleplayer only. */
+/** Holds back your opponent's movement for a moment so you can still hit where they were. Singleplayer or a server with only NPCs. */
 public final class BacktrackModule extends Module {
    private static volatile BacktrackModule instance;
 
@@ -54,7 +54,7 @@ public final class BacktrackModule extends Module {
 
    private boolean hold(Packet<?> packet) {
       LivingEntity current = this.target;
-      if (current == null || mc.world == null || !mc.isInSingleplayer()) return false;
+      if (current == null || mc.world == null || !Access.allowed()) return false;
       boolean matches = packet instanceof EntityS2CPacket move && move.getEntity(mc.world) == current
             || packet instanceof EntityPositionSyncS2CPacket sync && sync.id() == current.getId()
             || packet instanceof EntityPositionS2CPacket position && position.entityId() == current.getId();
