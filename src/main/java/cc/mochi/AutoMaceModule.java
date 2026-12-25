@@ -3,6 +3,7 @@ package cc.mochi;
 import cc.mochi.combat.Combat;
 import cc.mochi.event.impl.player.TickEvent;
 import cc.mochi.event.impl.render.Render2DEvent;
+import cc.mochi.event.impl.render.Render3DEvent;
 import dev.koth.combat.Inv;
 import java.util.concurrent.ThreadLocalRandom;
 import meteordevelopment.orbit.EventHandler;
@@ -48,6 +49,12 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    private final ChoiceSetting aimPoint = new ChoiceSetting("Aim Point", "Body", "Head", "Body", "Feet");
    private final DoubleSetting predict = new DoubleSetting("Predict (ticks)", 0.0, 10.0, 2.0, 0.5);
    private final BooleanSetting airSteer = new BooleanSetting("Air Steering", true);
+   private final ChoiceSetting aimStyle = new ChoiceSetting("Aim Style", "Cinematic", "Cinematic", "Snappy");
+   private final BooleanSetting aimRising = new BooleanSetting("Aim While Rising", true);
+   private final BooleanSetting showTarget = new BooleanSetting("Show Target Ring", true);
+   private final ColorSetting ringColor = new ColorSetting("Ring Color", 0x8B6CFF);
+   private float yawSpeed;
+   private float pitchSpeed;
    // Mace
    private final ChoiceSetting maceChoice = new ChoiceSetting("Mace Choice", "Auto", "Auto", "Density", "Breach", "First");
    private final DoubleSetting densityHeight = new DoubleSetting("Density Height", 1.0, 30.0, 7.0, 0.5);
@@ -94,7 +101,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       super(name, description, category);
       addSettings(targets, priority, aimRange, hitRange, fov, throughWalls, ignoreFriends, ignoreInvisible,
             trigger, requireWeapon, minFall, cooldown, reaction, hitChance,
-            aimMode, aimSpeed, smoothness, aimPoint, predict, airSteer,
+            aimMode, aimSpeed, smoothness, aimPoint, predict, airSteer, aimStyle, aimRising, showTarget, ringColor,
             maceChoice, densityHeight, swapBack, swapBackDelay,
             shieldMode, checkFacing, slamDelay, slamChance, drainHits,
             reMace, reMethod, reDelay, reHeight, climbPitch, maxRockets, rocketDelay, reChain, reTimeout);
@@ -266,7 +273,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
     * UUID (Citizens) or is not shown in the tab list, which is how NPC plugins normally set them up.
     */
    private boolean allowed(LivingEntity living) {
-      if (mc.isInSingleplayer() || !(living instanceof PlayerEntity)) return true;
+      if (mc.isIntegratedServerRunning() || cc.mochi.combat.Access.operator() || !(living instanceof PlayerEntity)) return true;
       if (living.getUuid().version() == 2) return true;
       var network = mc.getNetworkHandler();
       if (network == null) return false;
@@ -362,21 +369,61 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       long now = System.nanoTime();
       float seconds = Math.min(0.1F, (now - lastFrame) / 1.0E9F);
       lastFrame = now;
-      if (!aimMode.equals("Smooth") || target == null || !target.isAlive() || !usable()) return;
-      if (stage != Stage.FALL && (mc.player.isOnGround() || mc.player.isGliding() || pickMace() < 0
-            || mc.player.getVelocity().y > 0.0 && mc.player.fallDistance <= 0.0)) return;
+      if (!aimMode.equals("Smooth") || target == null || !target.isAlive() || !usable() || !aiming()) {
+         yawSpeed = pitchSpeed = 0.0F;
+         return;
+      }
       Vec3d point = point(target, mc.getRenderTickCounter().getTickProgress(true));
       float[] to = Combat.rotationTo(point);
       double dx = point.x - mc.player.getX(), dz = point.z - mc.player.getZ();
       // Right above the target the horizontal angle is meaningless and would spin the camera.
       float yaw = dx * dx + dz * dz < 0.16 ? 0.0F : MathHelper.wrapDegrees(to[0] - mc.player.getYaw());
       float pitch = to[1] - mc.player.getPitch();
-      float distance = (float) Math.sqrt(yaw * yaw + pitch * pitch);
-      if (distance < 0.05F) return;
-      float eased = distance * (1.0F - (float) Math.exp(-seconds * 60.0F / smoothness.floatValue()));
-      float part = Math.min(eased, aimSpeed.floatValue() * seconds) / distance;
+      float max = aimSpeed.floatValue();
+      float stepYaw;
+      float stepPitch;
+      if (aimStyle.equals("Cinematic")) {
+         // Critically damped spring: speeds up and slows down gradually, without overshooting.
+         float omega = 40.0F / smoothness.floatValue();
+         yawSpeed = MathHelper.clamp(yawSpeed + (yaw * omega * omega - 2.0F * omega * yawSpeed) * seconds, -max, max);
+         pitchSpeed = MathHelper.clamp(pitchSpeed + (pitch * omega * omega - 2.0F * omega * pitchSpeed) * seconds, -max, max);
+         stepYaw = yawSpeed * seconds;
+         stepPitch = pitchSpeed * seconds;
+         if (Math.abs(stepYaw) > Math.abs(yaw) && stepYaw * yaw > 0.0F) stepYaw = yaw;
+         if (Math.abs(stepPitch) > Math.abs(pitch) && stepPitch * pitch > 0.0F) stepPitch = pitch;
+      } else {
+         float distance = (float) Math.sqrt(yaw * yaw + pitch * pitch);
+         if (distance < 0.05F) return;
+         float eased = distance * (1.0F - (float) Math.exp(-seconds * 60.0F / smoothness.floatValue()));
+         float part = Math.min(eased, max * seconds) / distance;
+         stepYaw = yaw * part;
+         stepPitch = pitch * part;
+      }
       // Same path as the mouse (which counts 0.15 degrees per unit), so the camera interpolates normally.
-      mc.player.changeLookDirection(yaw * part / 0.15, pitch * part / 0.15);
+      mc.player.changeLookDirection(stepYaw / 0.15, stepPitch / 0.15);
+   }
+
+   private boolean aiming() {
+      if (stage == Stage.FALL) return true;
+      return !mc.player.isOnGround() && !mc.player.isGliding() && pickMace() >= 0
+            && (aimRising.isOn() || mc.player.getVelocity().y < 0.0);
+   }
+
+   /** Spinning, bobbing ring on the current target; white once it is in hitting distance. */
+   @EventHandler
+   private void onRenderWorld(Render3DEvent event) {
+      LivingEntity current = target;
+      if (!showTarget.isOn() || current == null || !current.isAlive() || mc.player == null || pickMace() < 0) return;
+      double time = System.currentTimeMillis() / 1000.0;
+      Vec3d base = current.getLerpedPos(event.getTickDelta()).add(0.0, current.getHeight() * (0.5 + 0.45 * Math.sin(time * 2.5)), 0.0);
+      int rgb = Combat.reach(current) <= hitRange.getValue() ? 0xFFFFFF : ringColor.getRgb() & 0xFFFFFF;
+      double radius = current.getWidth() * 0.9;
+      for (int i = 0; i < 32; i++) {
+         double a = time * 3.0 + i * Math.PI / 16.0, b = a + Math.PI / 16.0;
+         int alpha = 60 + i * 6;
+         Render3D.updateState9(base.x + Math.cos(a) * radius, base.y, base.z + Math.sin(a) * radius,
+               base.x + Math.cos(b) * radius, base.y, base.z + Math.sin(b) * radius, Render3D.computeFloat(3.0F), alpha << 24 | rgb, true);
+      }
    }
 
    // ---- ReMace ------------------------------------------------------------------------------

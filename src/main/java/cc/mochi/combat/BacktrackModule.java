@@ -31,7 +31,7 @@ public final class BacktrackModule extends Module {
    private final DoubleSetting range = new DoubleSetting("Range", 2.0, 10.0, 6.0, 0.5);
    private final DoubleSetting maxReal = new DoubleSetting("Max Real Distance", 3.0, 8.0, 5.5, 0.1);
    private final BooleanSetting smart = new BooleanSetting("Smart Release", true);
-   private final BooleanSetting onlyWeapon = new BooleanSetting("Only Weapon", true);
+   private final BooleanSetting onlyWeapon = new BooleanSetting("Only Weapon", false);
    private final BooleanSetting showReal = new BooleanSetting("Show Real Position", true);
    private final ColorSetting color = new ColorSetting("Box Color", 0x8B6CFF);
 
@@ -111,7 +111,7 @@ public final class BacktrackModule extends Module {
       if (server != null) {
          double actual = Combat.reach(server);
          // Nothing to gain once they are really closer than what we see.
-         if (actual > maxReal.getValue() || smart.isOn() && actual + 0.1 < Combat.reach(best)) {
+         if (actual > maxReal.getValue() || smart.isOn() && actual + 0.6 < Combat.reach(best)) {
             release(0L);
             return;
          }
@@ -128,7 +128,7 @@ public final class BacktrackModule extends Module {
    @EventHandler
    private void onRender3D(Render3DEvent event) {
       LivingEntity current = this.target;
-      if (!showReal.isOn() || current == null || this.held.isEmpty()) return;
+      if (!showReal.isOn() || current == null) return;
       Entity server = real(current);
       if (server == null) return;
       Box box = current.getBoundingBox().offset(server.getX() - current.getX(), server.getY() - current.getY(), server.getZ() - current.getZ());

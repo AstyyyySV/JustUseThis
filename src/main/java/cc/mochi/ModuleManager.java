@@ -74,7 +74,9 @@ public final class ModuleManager {
       this.addModules(adaptiveModuleArray);
       this.addModules(new Module[]{new cc.mochi.combat.WTapModule(), new cc.mochi.combat.AutoGapModule(),
             new cc.mochi.combat.WindLaunchModule(), new cc.mochi.combat.AutoWeaponModule(),
-            new cc.mochi.combat.TargetStrafeModule(), new cc.mochi.combat.BacktrackModule(), new KothAutoMaceModule()});
+            new cc.mochi.combat.TargetStrafeModule(), new cc.mochi.combat.BacktrackModule(), new KothAutoMaceModule(),
+            new cc.mochi.visual.MaceHudModule(), new cc.mochi.visual.HitMarkerModule(), new cc.mochi.visual.TrailModule(),
+            new cc.mochi.visual.ChinaHatModule(), new cc.mochi.visual.LandingMarkerModule(), new cc.mochi.visual.TracersModule()});
       this.addModules(KothBridge.createModules().toArray(new Module[0]));
       Module[] moduleArray2 = new Module[]{new SprintModule(), null, null, null, null, null, null, null, null, null, null, null};
 
