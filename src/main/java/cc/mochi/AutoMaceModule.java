@@ -261,9 +261,20 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
             && mc.player.isAlive() && !mc.player.isSpectator();
    }
 
-   /** On a server, real accounts are never targets: plugin NPCs use version 2 UUIDs. */
+   /**
+    * On a server, real players are never targets. A player-shaped entity counts as an NPC when it has a version 2
+    * UUID (Citizens) or is not shown in the tab list, which is how NPC plugins normally set them up.
+    */
    private boolean allowed(LivingEntity living) {
-      return mc.isInSingleplayer() || !(living instanceof PlayerEntity) || living.getUuid().version() == 2;
+      if (mc.isInSingleplayer() || !(living instanceof PlayerEntity)) return true;
+      if (living.getUuid().version() == 2) return true;
+      var network = mc.getNetworkHandler();
+      if (network == null) return false;
+      for (var entry : network.getListedPlayerListEntries()) {
+         if (entry.getProfile().id().equals(living.getUuid())
+               || entry.getProfile().name().equalsIgnoreCase(living.getName().getString())) return false;
+      }
+      return true;
    }
 
    private boolean candidate(LivingEntity living) {
