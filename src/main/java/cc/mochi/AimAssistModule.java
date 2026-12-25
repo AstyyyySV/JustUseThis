@@ -19,6 +19,22 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class AimAssistModule extends Module {
+   private final ChoiceSetting aimStyleSetting = new ChoiceSetting("Aim Style", "Cinematic", "Cinematic", "Classic");
+   private final DoubleSetting cinematicSmoothnessSetting = new DoubleSetting("Cinematic Smoothness", 1.0, 15.0, 6.0, 0.5);
+   private final DoubleSetting cinematicSpeedSetting = new DoubleSetting("Cinematic Max Speed", 30.0, 1080.0, 360.0, 10.0);
+   private final cc.mochi.combat.CameraSpring spring = new cc.mochi.combat.CameraSpring();
+   private boolean cinematic;
+
+   @EventHandler
+   private void onCinematicFrame(cc.mochi.event.impl.render.Render2DEvent event) {
+      if (!cinematic || mc.player == null || mc.currentScreen != null || this.entity2 == null || !this.entity2.isAlive()) {
+         spring.reset();
+         return;
+      }
+      spring.aim(this.computeVec3d(), cinematicSmoothnessSetting.floatValue(), cinematicSpeedSetting.floatValue(),
+            this.verticalRotationSetting.isOn());
+   }
+
    private final ChoiceSetting stopModeSetting;
 
    private double doubleState;
@@ -437,6 +453,7 @@ public class AimAssistModule extends Module {
       this.humanizedRandom = new HumanizedRandom();
 
       this.humanizedDelay = new HumanizedDelay(100);
+      this.addSettings(this.aimStyleSetting, this.cinematicSmoothnessSetting, this.cinematicSpeedSetting);
       this.addSetting(this.strengthSetting);
       this.addSetting(this.smoothingSetting);
       this.addSetting(this.randomnessSetting);
@@ -473,6 +490,7 @@ public class AimAssistModule extends Module {
 
    @EventHandler
    private void onTickEvent(TickEvent tickEvent) {
+      this.cinematic = false;
       if (this.isEnabled()) {
          label105:
          if (MinecraftClientAccess20.getWorld(mc) != null && mc.player != null && MinecraftClientAccess20.getCurrentScreen(mc) == null) {
@@ -522,6 +540,12 @@ public class AimAssistModule extends Module {
                      RotationManager.updateState9(this);
                      return;
                   }
+               }
+
+               if (this.aimStyleSetting.equals("Cinematic") && !this.silentAimSetting.isOn()) {
+                  RotationManager.updateState9(this);
+                  this.cinematic = true;
+                  return;
                }
 
                Supplier supplier = () -> this.computeVec3d();

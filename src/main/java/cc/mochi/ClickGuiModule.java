@@ -5,7 +5,7 @@ import java.awt.Color;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class ClickGuiModule extends Module {
-   public static final ChoiceSetting menuStyleSetting = new ChoiceSetting("Menu Style", "Novo", "Novo", "Classico");
+   public static final ChoiceSetting menuStyleSetting = new ChoiceSetting("Menu Style", "New", "New", "Classic");
    public static final BooleanSetting loadingScreenSetting = new BooleanSetting("Loading Screen", true);
    public static final DoubleSetting loadingTimeSetting = new DoubleSetting("Loading Time (ms)", 100.0, 3000.0, 700.0, 50.0);
    public static final DoubleSetting menuScaleSetting = new DoubleSetting("Menu Scale", 0.5, 2.0, 1.0, 0.05);
@@ -28,7 +28,7 @@ public class ClickGuiModule extends Module {
    /** Opens the menu chosen in "Menu Style". */
    static void openMenu() {
       if (mc.currentScreen != null) return;
-      if (menuStyleSetting.equals("Novo")) {
+      if (menuStyleSetting.equals("New")) {
          mc.setScreen(new MenuScreen());
       } else {
          mc.setScreen(PlatformService.isMobile() ? new ClickGuiOverlayScreen() : new ClickGuiScreen());

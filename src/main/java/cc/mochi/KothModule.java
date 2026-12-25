@@ -104,7 +104,7 @@ public final class KothModule extends Module {
    @Override
    public void onEnable() {
       if (mc.world != null && !cc.mochi.combat.Access.allowed() && mc.player != null) {
-         mc.player.sendMessage(net.minecraft.text.Text.literal(getName() + ": parado enquanto houver outro jogador online"), true);
+         mc.player.sendMessage(net.minecraft.text.Text.literal(getName() + ": paused while other players are online"), true);
       }
       Port.sync();
    }

@@ -49,16 +49,16 @@ public final class XbowCart extends PortModule implements Rotation.Source {
         Rotations.add(this);
         if (onRail()) return;
         String missing = missing(true);
-        if (missing != null) { say("Falta: " + missing); stop(); return; }
+        if (missing != null) { say("Missing: " + missing); stop(); return; }
         state = State.SWITCH_RAIL;
     }
     @Override public void onDisable() { Rotations.remove(this); reset(); placedRail = null; }
 
     private String missing(boolean needRail) {
-        if (crossbowSlot() == -1) return "besta carregada com flecha";
-        if (needRail && railSlot() == -1) return "trilho na hotbar";
-        if (cartSlot() == null) return "carrinho com TNT";
-        if (flintSlot() == -1) return "isqueiro na hotbar";
+        if (crossbowSlot() == -1) return "a crossbow loaded with an arrow";
+        if (needRail && railSlot() == -1) return "a rail in the hotbar";
+        if (cartSlot() == null) return "a TNT minecart";
+        if (flintSlot() == -1) return "flint and steel in the hotbar";
         return null;
     }
     private void say(String text) { if (Port.host() != null) Port.host().notify("Xbow Cart", text); }
@@ -89,7 +89,7 @@ public final class XbowCart extends PortModule implements Rotation.Source {
         BlockPos rail = placedRail;
         placedRail = null;
         String missing = missing(false);
-        if (missing != null) { say("Falta: " + missing); return; }
+        if (missing != null) { say("Missing: " + missing); return; }
         x = rail.getX(); y = rail.getY(); z = rail.getZ();
         startSlot = Inv.selected();
         wait = integer("Switch Delay");
@@ -126,7 +126,7 @@ public final class XbowCart extends PortModule implements Rotation.Source {
             }
             case SWITCH_FIRE -> {
                 if (wait > 0) { wait--; return; }
-                if (fire == null) { fire = fireSpot(); if (fire == null) { say("Sem lugar para o fogo (afaste-se mais)"); stop(); return; } }
+                if (fire == null) { fire = fireSpot(); if (fire == null) { say("No spot for the fire (step back)"); stop(); return; } }
                 int flint = flintSlot();
                 if (flint == -1) { stop(); return; }
                 BlockPos below = fire.down();
@@ -144,7 +144,7 @@ public final class XbowCart extends PortModule implements Rotation.Source {
                 state = State.FIRE;
             }
             case FIRE -> {
-                if (shot == null) { if (++fireWaits > 10) { say("Sem linha de tiro"); finish(); } return; }
+                if (shot == null) { if (++fireWaits > 10) { say("No line of fire"); finish(); } return; }
                 if (Inv.holding(Items.CROSSBOW)) {
                     Rotation current = Rotations.current();
                     if (current != null && current.flag && fireWaits++ < 5) return;

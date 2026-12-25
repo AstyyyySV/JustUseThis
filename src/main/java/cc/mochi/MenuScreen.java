@@ -298,10 +298,10 @@ public final class MenuScreen extends Screen {
       round(context, x + 8, y + 7, 16, 16, 5, accent());
       context.drawText(this.textRenderer, "J", x + 13, y + 11, 0xFFFFFFFF, true);
       context.drawText(this.textRenderer, "JustUseThis", x + 29, y + 7, TEXT, true);
-      context.drawText(this.textRenderer, enabledCount() + " ativas", x + 29, y + 17, MUTED, false);
+      context.drawText(this.textRenderer, enabledCount() + " enabled", x + 29, y + 17, MUTED, false);
       int searchX = x + SIDEBAR + 6, searchW = this.winW - SIDEBAR - 32;
       round(context, searchX, y + 7, searchW, 16, 7, this.searching ? 0xFF272A3C : 0xFF1A1C28);
-      String shown = this.search.isEmpty() && !this.searching ? "Buscar modulo..." : this.search + (this.searching && blink() ? "_" : "");
+      String shown = this.search.isEmpty() && !this.searching ? "Search modules..." : this.search + (this.searching && blink() ? "_" : "");
       context.drawText(this.textRenderer, shown, searchX + 8, y + 11, this.search.isEmpty() ? MUTED : TEXT, false);
       boolean overClose = mx >= x + this.winW - 22 && mx < x + this.winW - 6 && my >= y + 7 && my < y + 23;
       round(context, x + this.winW - 22, y + 7, 16, 16, 5, overClose ? 0xFFE0475B : 0xFF1A1C28);
@@ -337,7 +337,7 @@ public final class MenuScreen extends Screen {
          drawRow(context, row, left, ry, right, mx, my);
       }
       if (this.rows.isEmpty()) {
-         context.drawText(this.textRenderer, "Nada encontrado", left + 8, top + 8, MUTED, false);
+         context.drawText(this.textRenderer, "Nothing found", left + 8, top + 8, MUTED, false);
       }
       context.disableScissor();
 
@@ -384,7 +384,7 @@ public final class MenuScreen extends Screen {
       context.drawText(this.textRenderer, title, cx - this.textRenderer.getWidth(title) / 2, cy + 3, TEXT, true);
       round(context, cx - 56, cy + 17, 112, 6, 3, 0xFF232636);
       gradient(context, cx - 55, cy + 18, Math.max(1, (int) (110 * eased)), 4, accent(), accent2());
-      String text = "Carregando " + (int) (eased * 100) + "%";
+      String text = "Loading " + (int) (eased * 100) + "%";
       context.drawText(this.textRenderer, text, cx - this.textRenderer.getWidth(text) / 2, cy + 29, MUTED, false);
       return true;
    }
@@ -435,7 +435,7 @@ public final class MenuScreen extends Screen {
          case NUMBER, RANGE_LOW, RANGE_HIGH, CHANNEL -> {
             double[] range = sliderRange(row);
             double value = sliderValue(row);
-            String label = row.kind == Kind.CHANNEL ? new String[] {"Vermelho", "Verde", "Azul", "Alfa"}[row.channel]
+            String label = row.kind == Kind.CHANNEL ? new String[] {"Red", "Green", "Blue", "Alpha"}[row.channel]
                   : row.kind == Kind.RANGE_LOW ? name + " (min)" : row.kind == Kind.RANGE_HIGH ? name + " (max)" : name;
             String number = format(value);
             int numberW = this.textRenderer.getWidth(number);
@@ -454,9 +454,9 @@ public final class MenuScreen extends Screen {
             round(context, end - 15, y + 2, 15, 12, 4, 0xFFFFFFFF);
             round(context, end - 14, y + 3, 13, 10, 3, 0xFF000000 | ((ColorSetting) setting).getRgb());
          }
-         case KEY -> drawValue(context, name, this.listening == setting ? "aperte..." : keyName(((KeybindSetting) setting).getKeyCode()), x, y, end);
+         case KEY -> drawValue(context, name, this.listening == setting ? "press a key..." : keyName(((KeybindSetting) setting).getKeyCode()), x, y, end);
          case TEXT -> drawValue(context, name, ((StringSetting) setting).getValue3() + (this.editing == setting && blink() ? "_" : ""), x, y, end);
-         default -> drawValue(context, name, "menu classico >", x, y, end);
+         default -> drawValue(context, name, "classic menu >", x, y, end);
       }
    }
 
@@ -474,11 +474,11 @@ public final class MenuScreen extends Screen {
    }
 
    private static String keyName(int key) {
-      if (key <= 0) return "nenhuma";
+      if (key <= 0) return "none";
       if (key == 344) return "RSHIFT";
       if (key == 340) return "LSHIFT";
       String name = org.lwjgl.glfw.GLFW.glfwGetKeyName(key, 0);
-      return name != null ? name.toUpperCase(Locale.ROOT) : "tecla " + key;
+      return name != null ? name.toUpperCase(Locale.ROOT) : "key " + key;
    }
 
    private static double[] sliderRange(Row row) {

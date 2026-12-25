@@ -1,5 +1,6 @@
 package cc.mochi;
 
+import cc.mochi.combat.CameraSpring;
 import cc.mochi.combat.Combat;
 import cc.mochi.event.impl.player.TickEvent;
 import cc.mochi.event.impl.render.Render2DEvent;
@@ -53,8 +54,9 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    private final BooleanSetting aimRising = new BooleanSetting("Aim While Rising", true);
    private final BooleanSetting showTarget = new BooleanSetting("Show Target Ring", true);
    private final ColorSetting ringColor = new ColorSetting("Ring Color", 0x8B6CFF);
-   private float yawSpeed;
-   private float pitchSpeed;
+   private final CameraSpring spring = new CameraSpring();
+   private LivingEntity struck;
+   private String status = "";
    // Mace
    private final ChoiceSetting maceChoice = new ChoiceSetting("Mace Choice", "Auto", "Auto", "Density", "Breach", "First");
    private final DoubleSetting densityHeight = new DoubleSetting("Density Height", 1.0, 30.0, 7.0, 0.5);
@@ -158,6 +160,15 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
          if (stage != Stage.NONE || previousSlot >= 0 || target != null) reset();
          return;
       }
+      // After a kill, start clean: nothing from the old fight may block the next one.
+      if (struck != null && !struck.isAlive() || target != null && !target.isAlive()) {
+         if (stage == Stage.EQUIP || stage == Stage.JUMP || stage == Stage.GLIDE || stage == Stage.CLIMB) equipChestplate();
+         reset();
+         spring.reset();
+         struck = null;
+         inRangeTicks = 0;
+         lastHit = 0L;
+      }
       if (restoreTicks > 0 && --restoreTicks == 0) restoreSlot();
 
       if (slamTicks >= 0) {
@@ -180,13 +191,16 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
             CombatActionCoordinator.updateState();
          }
          inRangeTicks = 0;
+         status = pickMace() < 0 ? "No mace in hotbar" : target == null ? "No target" : "Waiting to fall";
          return;
       }
       CombatActionCoordinator.checkCondition2();
       steer();
       if (aimMode.equals("Instant")) Combat.turn(point(target, 1.0F), 360.0F);
 
-      if (Combat.reach(target) > hitRange.getValue() || !triggered()) {
+      boolean far = Combat.reach(target) > hitRange.getValue();
+      status = far ? "Out of reach" : triggered() ? "Ready" : "Check Trigger / Require In Hand";
+      if (far || !triggered()) {
          inRangeTicks = 0;
          return;
       }
@@ -233,6 +247,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       }
       boolean blocked = target.isBlocking() && hits > 1;
       hold(mace);
+      struck = target;
       for (int i = 0; i < hits; i++) Combat.attack(target);
       lastHit = System.currentTimeMillis();
       inRangeTicks = 0;
@@ -370,37 +385,23 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       float seconds = Math.min(0.1F, (now - lastFrame) / 1.0E9F);
       lastFrame = now;
       if (!aimMode.equals("Smooth") || target == null || !target.isAlive() || !usable() || !aiming()) {
-         yawSpeed = pitchSpeed = 0.0F;
+         spring.reset();
          return;
       }
       Vec3d point = point(target, mc.getRenderTickCounter().getTickProgress(true));
+      if (aimStyle.equals("Cinematic")) {
+         spring.aim(point, smoothness.floatValue(), aimSpeed.floatValue(), true);
+         return;
+      }
       float[] to = Combat.rotationTo(point);
       double dx = point.x - mc.player.getX(), dz = point.z - mc.player.getZ();
-      // Right above the target the horizontal angle is meaningless and would spin the camera.
       float yaw = dx * dx + dz * dz < 0.16 ? 0.0F : MathHelper.wrapDegrees(to[0] - mc.player.getYaw());
       float pitch = to[1] - mc.player.getPitch();
-      float max = aimSpeed.floatValue();
-      float stepYaw;
-      float stepPitch;
-      if (aimStyle.equals("Cinematic")) {
-         // Critically damped spring: speeds up and slows down gradually, without overshooting.
-         float omega = 40.0F / smoothness.floatValue();
-         yawSpeed = MathHelper.clamp(yawSpeed + (yaw * omega * omega - 2.0F * omega * yawSpeed) * seconds, -max, max);
-         pitchSpeed = MathHelper.clamp(pitchSpeed + (pitch * omega * omega - 2.0F * omega * pitchSpeed) * seconds, -max, max);
-         stepYaw = yawSpeed * seconds;
-         stepPitch = pitchSpeed * seconds;
-         if (Math.abs(stepYaw) > Math.abs(yaw) && stepYaw * yaw > 0.0F) stepYaw = yaw;
-         if (Math.abs(stepPitch) > Math.abs(pitch) && stepPitch * pitch > 0.0F) stepPitch = pitch;
-      } else {
-         float distance = (float) Math.sqrt(yaw * yaw + pitch * pitch);
-         if (distance < 0.05F) return;
-         float eased = distance * (1.0F - (float) Math.exp(-seconds * 60.0F / smoothness.floatValue()));
-         float part = Math.min(eased, max * seconds) / distance;
-         stepYaw = yaw * part;
-         stepPitch = pitch * part;
-      }
-      // Same path as the mouse (which counts 0.15 degrees per unit), so the camera interpolates normally.
-      mc.player.changeLookDirection(stepYaw / 0.15, stepPitch / 0.15);
+      float distance = (float) Math.sqrt(yaw * yaw + pitch * pitch);
+      if (distance < 0.05F) return;
+      float eased = distance * (1.0F - (float) Math.exp(-seconds * 60.0F / smoothness.floatValue()));
+      float part = Math.min(eased, aimSpeed.floatValue() * seconds) / distance;
+      mc.player.changeLookDirection(yaw * part / 0.15, pitch * part / 0.15);
    }
 
    private boolean aiming() {
@@ -409,21 +410,53 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
             && (aimRising.isOn() || mc.player.getVelocity().y < 0.0);
    }
 
-   /** Spinning, bobbing ring on the current target; white once it is in hitting distance. */
+   /** Twin spinning rings, a sweeping scan ring and a diamond over the target; white once it is in reach. */
    @EventHandler
    private void onRenderWorld(Render3DEvent event) {
       LivingEntity current = target;
       if (!showTarget.isOn() || current == null || !current.isAlive() || mc.player == null || pickMace() < 0) return;
       double time = System.currentTimeMillis() / 1000.0;
-      Vec3d base = current.getLerpedPos(event.getTickDelta()).add(0.0, current.getHeight() * (0.5 + 0.45 * Math.sin(time * 2.5)), 0.0);
-      int rgb = Combat.reach(current) <= hitRange.getValue() ? 0xFFFFFF : ringColor.getRgb() & 0xFFFFFF;
-      double radius = current.getWidth() * 0.9;
-      for (int i = 0; i < 32; i++) {
-         double a = time * 3.0 + i * Math.PI / 16.0, b = a + Math.PI / 16.0;
-         int alpha = 60 + i * 6;
-         Render3D.updateState9(base.x + Math.cos(a) * radius, base.y, base.z + Math.sin(a) * radius,
-               base.x + Math.cos(b) * radius, base.y, base.z + Math.sin(b) * radius, Render3D.computeFloat(3.0F), alpha << 24 | rgb, true);
+      Vec3d feet = current.getLerpedPos(event.getTickDelta());
+      int base = Combat.reach(current) <= hitRange.getValue() ? 0xFFFFFF : ringColor.getRgb() & 0xFFFFFF;
+      double radius = current.getWidth() * 0.95;
+      double height = current.getHeight();
+      double scan = 0.5 + 0.5 * Math.sin(time * 2.2);
+      // Scan ring with a short fading tail behind its movement.
+      double direction = Math.cos(time * 2.2) >= 0 ? -1.0 : 1.0;
+      for (int tail = 0; tail < 6; tail++) {
+         double y = Math.max(0.0, Math.min(1.0, scan + direction * tail * 0.025));
+         ring(feet.add(0.0, height * y, 0.0), radius, 0.0, 2.0 * Math.PI, (200 - tail * 32) << 24 | base, 2.5F);
       }
+      ring(feet.add(0.0, 0.03, 0.0), radius * 1.35, time * 2.4, Math.PI * 0.7, 0xE0 << 24 | base, 3.0F);
+      ring(feet.add(0.0, 0.03, 0.0), radius * 1.35, time * 2.4 + Math.PI, Math.PI * 0.7, 0xE0 << 24 | base, 3.0F);
+      Vec3d top = feet.add(0.0, height + 0.55 + 0.08 * Math.sin(time * 4.0), 0.0);
+      for (int i = 0; i < 4; i++) {
+         double a = time * 2.0 + i * Math.PI / 2.0, b = a + Math.PI / 2.0;
+         Vec3d one = top.add(Math.cos(a) * 0.16, 0.0, Math.sin(a) * 0.16);
+         Vec3d two = top.add(Math.cos(b) * 0.16, 0.0, Math.sin(b) * 0.16);
+         edge(one, two, 0xFF000000 | base, 2.0F);
+         edge(one, top.add(0.0, 0.24, 0.0), 0xFF000000 | base, 2.0F);
+         edge(one, top.add(0.0, -0.24, 0.0), 0xFF000000 | base, 2.0F);
+      }
+   }
+
+   private void ring(Vec3d center, double radius, double start, double length, int color, float width) {
+      Vec3d previous = center.add(Math.cos(start) * radius, 0.0, Math.sin(start) * radius);
+      for (int i = 1; i <= 24; i++) {
+         double angle = start + length * i / 24.0;
+         Vec3d next = center.add(Math.cos(angle) * radius, 0.0, Math.sin(angle) * radius);
+         edge(previous, next, color, width);
+         previous = next;
+      }
+   }
+
+   private void edge(Vec3d from, Vec3d to, int color, float width) {
+      Render3D.updateState9(from.x, from.y, from.z, to.x, to.y, to.z, Render3D.computeFloat(width), color, true);
+   }
+
+   /** Short text for the Mace HUD: why it is or is not attacking. */
+   public String status() {
+      return status;
    }
 
    // ---- ReMace ------------------------------------------------------------------------------
