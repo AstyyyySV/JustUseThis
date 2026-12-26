@@ -125,6 +125,25 @@ public final class JtuClient implements ClientModInitializer {
          System.out.println("JTU MIXIN AUDIT OK");
          System.exit(0);
       }
+      if (Boolean.getBoolean("jtu.shot")) {
+         int[] ticks = {0};
+         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.getOverlay() != null) return;
+            ticks[0]++;
+            if (ticks[0] == 40) ClickGuiModule.showMenu();
+            if (ticks[0] == 60) ((FilesScreen) client.currentScreen).demo();
+            if (ticks[0] == 120) {
+               net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(client.getFramebuffer(), image -> {
+                  try {
+                     image.writeTo(java.nio.file.Path.of(System.getProperty("jtu.shotFile")));
+                  } catch (java.io.IOException e) {
+                     e.printStackTrace();
+                  }
+                  System.exit(0);
+               });
+            }
+         });
+      }
       ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)minecraftClient -> callback$onInitializeClient$2(minecraftClient));
    }
 

@@ -13,6 +13,10 @@ jobs:
       - name: Mixin audit in game
         run: bash ./gradlew mixinAudit --no-daemon
         timeout-minutes: 12
+      - name: Shot
+        run: |
+          timeout 600 bash ./gradlew shot --no-daemon
+          echo SHOTSTART; base64 -w 2000 shot.png; echo SHOTEND
       - uses: actions/upload-artifact@v4
         with:
           name: justusethis

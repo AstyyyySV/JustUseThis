@@ -133,6 +133,10 @@ public final class FilesScreen extends Screen {
       return name.toLowerCase(Locale.ROOT).replace(' ', '-');
    }
 
+   void demo() {
+      open(new Place(ModuleCategory.COMBAT, null, false));
+   }
+
    // ---- Settings rows -----------------------------------------------------------------------
 
    private List<Row> rows(Module module) {

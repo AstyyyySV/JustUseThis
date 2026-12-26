@@ -27,6 +27,12 @@ tasks.register('mixinAudit', net.fabricmc.loom.task.prod.ClientProductionRunTask
     useXVFB = true
 }
 
+tasks.register('shot', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    jvmArgs.add('-Djtu.shot=true')
+    jvmArgs.add('-Djtu.shotFile=' + file('shot.png').absolutePath)
+    useXVFB = true
+}
+
 loom {
     mixin {
         useLegacyMixinAp = false
