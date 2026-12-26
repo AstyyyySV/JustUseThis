@@ -1,6 +1,6 @@
 package dev.koth.mixin;
 
-import cc.mochi.MenuScreen;
+import cc.mochi.ClickGuiModule;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.Screen;
@@ -18,7 +18,7 @@ public abstract class GameMenuScreenMixin extends Screen {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void kothPort$menuButton(CallbackInfo ci) {
-        addDrawableChild(ButtonWidget.builder(Text.literal("JustUseThis"), button -> MinecraftClient.getInstance().setScreen(new MenuScreen()))
-            .dimensions(6, 6, 90, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("JustUseThis"), button -> ClickGuiModule.showMenu())
+            .dimensions(width - 96, height - 26, 90, 20).build());
     }
 }

@@ -7,10 +7,10 @@ import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 
 /** What your fingers are doing, as opposed to what a module pressed. */
-final class Keys {
+public final class Keys {
    private Keys() {}
 
-   static boolean held(KeyBinding binding) {
+   public static boolean held(KeyBinding binding) {
       InputUtil.Key key = ((KeyBindingAccessor) binding).getBoundKey();
       long window = MinecraftClient.getInstance().getWindow().getHandle();
       int code = key.getCode();
@@ -21,7 +21,7 @@ final class Keys {
    }
 
    /** Gives a key back to the player. */
-   static void release(KeyBinding binding) {
+   public static void release(KeyBinding binding) {
       binding.setPressed(held(binding));
    }
 }

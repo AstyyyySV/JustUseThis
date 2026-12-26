@@ -34,11 +34,12 @@ public final class DTapModule extends Module {
    private final ChoiceSetting targets = new ChoiceSetting("Targets", "Players", "Players", "Players + Mobs");
    private final BooleanSetting swapSword = new BooleanSetting("Swap To Sword On Hit", true);
    private final DoubleSetting delay = new DoubleSetting("Delay After Hit (ticks)", 0.0, 10.0, 2.0, 1.0);
-   private final DoubleSetting smoothness = new DoubleSetting("Cinematic Smoothness", 1.0, 10.0, 2.5, 0.5);
-   private final DoubleSetting speed = new DoubleSetting("Cinematic Max Speed", 90.0, 1440.0, 720.0, 10.0);
+   private final ChoiceSetting style = new ChoiceSetting("Aim Style", "Clean", AimController.STYLES);
+   private final DoubleSetting smoothness = new DoubleSetting("Aim Smoothness", 1.0, 10.0, 2.5, 0.5);
+   private final DoubleSetting speed = new DoubleSetting("Aim Max Speed", 90.0, 1440.0, 720.0, 10.0);
    private final DoubleSetting reach = new DoubleSetting("Place Range", 2.5, 4.5, 4.5, 0.1);
 
-   private final CameraSpring spring = new CameraSpring();
+   private final AimController spring = new AimController();
    private Stage stage = Stage.IDLE;
    private LivingEntity target;
    private BlockPos place;
@@ -49,7 +50,7 @@ public final class DTapModule extends Module {
 
    public DTapModule() {
       super("DTap Crystal", "Sword hit, then obsidian and crystal ready in hand.", ModuleCategory.COMBAT);
-      addSettings(targets, swapSword, delay, smoothness, speed, reach);
+      addSettings(targets, swapSword, style, delay, smoothness, speed, reach);
    }
 
    private boolean opponent(LivingEntity living) {
@@ -114,7 +115,7 @@ public final class DTapModule extends Module {
                stage = Stage.WAIT;
                return;
             }
-            if (angleTo(aimPoint()) > 2.5F) {
+            if (angleTo(aimPoint()) > 3.0F) {
                if (ticks > 20) stop();
                return;
             }
@@ -152,7 +153,7 @@ public final class DTapModule extends Module {
    @EventHandler
    private void onFrame(Render2DEvent event) {
       if (stage != Stage.AIM && stage != Stage.CRYSTAL || mc.player == null || mc.currentScreen != null) return;
-      spring.aim(aimPoint(), smoothness.floatValue(), speed.floatValue(), true);
+      spring.aim(aimPoint(), style.getSelected(), speed.floatValue(), smoothness.floatValue(), true);
    }
 
    /** The top of the block underneath while placing, then the top of the obsidian itself (not its side). */

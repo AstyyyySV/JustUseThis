@@ -79,7 +79,10 @@ public final class XbowCart extends PortModule implements Rotation.Source {
         if (onRail()) reset();
         else if (isEnabled()) toggle();
     }
-    private void finish() { if (startSlot != -1) Inv.select(startSlot); stop(); }
+    private void finish() { if (startSlot != -1 && bool("Restore Slot")) Inv.select(startSlot); stop(); }
+    private int bowDelay() {
+        return switch (mode("Bow Speed")) { case "Fast" -> 2; case "Normal" -> 5; case "Slow" -> 10; default -> 0; };
+    }
 
     /** Rail placement mode: start once the rail you placed shows up. */
     private void waitForRail() {
@@ -92,7 +95,7 @@ public final class XbowCart extends PortModule implements Rotation.Source {
         if (missing != null) { say("Missing: " + missing); return; }
         x = rail.getX(); y = rail.getY(); z = rail.getZ();
         startSlot = Inv.selected();
-        wait = integer("Switch Delay");
+        wait = integer("Switch Delay") + integer("Cart Delay");
         state = State.SWITCH_CART;
     }
 
@@ -109,7 +112,7 @@ public final class XbowCart extends PortModule implements Rotation.Source {
                     if (!mc.world.getBlockState(base.up()).isReplaceable() || !inReach(x + 0.5, y + 0.5, z + 0.5)) { stop(); return; }
                     Inv.select(rail);
                     place(new BlockHitResult(new Vec3d(x + 0.5, base.getY() + 1.0, z + 0.5), Direction.UP, base, false));
-                    wait = integer("Switch Delay");
+                    wait = integer("Switch Delay") + integer("Cart Delay");
                     state = State.SWITCH_CART;
                 } else if (++aimTries > 10) stop();
             }
@@ -121,7 +124,7 @@ public final class XbowCart extends PortModule implements Rotation.Source {
                 if (!inReach(x + 0.5, y + 0.5, z + 0.5)) { stop(); return; }
                 Inv.select(cart);
                 Inv.interactBlock(new BlockHitResult(new Vec3d(x + 0.5, y + 0.125, z + 0.5), Direction.UP, new BlockPos(x, y, z), false));
-                wait = integer("Switch Delay");
+                wait = integer("Switch Delay") + integer("Fire Delay");
                 state = State.SWITCH_FIRE;
             }
             case SWITCH_FIRE -> {
@@ -141,9 +144,11 @@ public final class XbowCart extends PortModule implements Rotation.Source {
                 if (bow == -1) { stop(); return; }
                 Inv.select(bow);
                 fireWaits = 0;
+                wait = bowDelay();
                 state = State.FIRE;
             }
             case FIRE -> {
+                if (wait > 0) { wait--; return; }
                 if (shot == null) { if (++fireWaits > 10) { say("No line of fire"); finish(); } return; }
                 if (Inv.holding(Items.CROSSBOW)) {
                     Rotation current = Rotations.current();

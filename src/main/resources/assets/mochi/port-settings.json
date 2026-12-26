@@ -2,7 +2,7 @@
  {
   "name": "Breach Swap",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Chance",
@@ -22,7 +22,7 @@
  {
   "name": "Diagonal Pearl Catch",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Mode",
@@ -67,7 +67,7 @@
  {
   "name": "Elytra Wind Charge",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [],
   "modes": [
    "mace"
@@ -77,13 +77,13 @@
  {
   "name": "Fast Pearl Catch",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Mode",
     "select",
     "Swap",
-    "Swap switches hotbar slots between the two throws. Offhand swap-hands the wind charge into your offhand first, then throws pearl (mainhand) and wind charge (offhand) back-to-back with no slot swap between them \u2014 faster \u2014 then restores your original offhand item.",
+    "Swap switches hotbar slots between the two throws. Offhand swap-hands the wind charge into your offhand first, then throws pearl (mainhand) and wind charge (offhand) back-to-back with no slot swap between them — faster — then restores your original offhand item.",
     [
      "Swap",
      "Offhand"
@@ -111,7 +111,7 @@
     "Offhand Wind Charge Angle",
     "number",
     66.0,
-    "Wind charge throw angle above horizontal (degrees) in Offhand mode. Tune against Offhand Pearl Angle to control where the intercept happens \u2014 steeper meets the pearl earlier/closer.",
+    "Wind charge throw angle above horizontal (degrees) in Offhand mode. Tune against Offhand Pearl Angle to control where the intercept happens — steeper meets the pearl earlier/closer.",
     0.0,
     90.0,
     1
@@ -120,7 +120,7 @@
     "Wind Charge Angle",
     "number",
     40.0,
-    "Wind charge throw angle above horizontal (degrees). Tune relative to the pearl angle to control where the intercept happens \u2014 steeper meets the pearl earlier/closer, shallower later/farther.",
+    "Wind charge throw angle above horizontal (degrees). Tune relative to the pearl angle to control where the intercept happens — steeper meets the pearl earlier/closer, shallower later/farther.",
     0.0,
     90.0,
     1
@@ -155,7 +155,7 @@
  {
   "name": "Key Wind Charge",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Mode",
@@ -188,7 +188,7 @@
  {
   "name": "Mace Pot",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Delay",
@@ -223,7 +223,7 @@
  {
   "name": "Mace Prediction",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Mode",
@@ -306,7 +306,7 @@
     "Circle Alpha",
     "number",
     255.0,
-    "Sets circle opacity (0\u2013255).",
+    "Sets circle opacity (0–255).",
     0.0,
     255.0,
     1
@@ -335,7 +335,7 @@
  {
   "name": "Pearl Wind Charge",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Auto Swap",
@@ -358,7 +358,7 @@
  {
   "name": "Wind No Fall",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Min Fall",
@@ -411,7 +411,7 @@
  {
   "name": "Triple Tap",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Target Range",
@@ -534,7 +534,7 @@
  {
   "name": "Shield Drain",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Horizontal Target Dist",
@@ -585,7 +585,7 @@
     "Clicks Per Tick",
     "number",
     2.0,
-    "Sends this many attacks per tick. 3 \u2248 60 CPS; 10 \u2248 200 CPS, blatant.",
+    "Sends this many attacks per tick. 3 ≈ 60 CPS; 10 ≈ 200 CPS, blatant.",
     1.0,
     10.0,
     1
@@ -611,7 +611,7 @@
  {
   "name": "Short Wind Charge",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Mode",
@@ -674,7 +674,7 @@
  {
   "name": "Wind Charge Aura",
   "category": "Combat",
-  "icon": "\u2692",
+  "icon": "⚒",
   "settings": [
    [
     "Reach",
@@ -689,7 +689,7 @@
     "Humanized Aim",
     "check",
     true,
-    "Adds a small distance-scaled yaw/pitch jitter to the attack rotation so every hit doesn't ship the exact eye-vector angle. Same jitter KillAura uses; auto-scales spread by 1/distance and clamps pitch to \u00b189.9 for Grim BadPacketsN."
+    "Adds a small distance-scaled yaw/pitch jitter to the attack rotation so every hit doesn't ship the exact eye-vector angle. Same jitter KillAura uses; auto-scales spread by 1/distance and clamps pitch to ±89.9 for Grim BadPacketsN."
    ],
    [
     "Max Yaw",
@@ -715,7 +715,7 @@
  {
   "name": "Extended Reach",
   "category": "Combat",
-  "icon": "\u2191",
+  "icon": "↑",
   "settings": [
    [
     "Chance",
@@ -771,7 +771,7 @@
  {
   "name": "Instant Lunge",
   "category": "Combat",
-  "icon": "\u2191",
+  "icon": "↑",
   "settings": [
    [
     "Swap Back",
@@ -806,7 +806,7 @@
  {
   "name": "Spear Damage Indicator",
   "category": "Combat",
-  "icon": "\u2191",
+  "icon": "↑",
   "settings": [],
   "modes": [
    "mace"
@@ -816,7 +816,7 @@
  {
   "name": "Spear Mace Double Tap",
   "category": "Combat",
-  "icon": "\u2191",
+  "icon": "↑",
   "settings": [
    [
     "Trigger Fall Distance",
@@ -836,7 +836,7 @@
  {
   "name": "Anchor Exploder",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Only Own Anchors",
@@ -949,7 +949,7 @@
  {
   "name": "Anchor Pearl Catch",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Scan Range",
@@ -1096,7 +1096,7 @@
  {
   "name": "Anchor Placer",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Fire Mode",
@@ -1160,7 +1160,7 @@
  {
   "name": "Anti Action",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Double Glowstone",
@@ -1199,7 +1199,7 @@
  {
   "name": "Anti Bot",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Mode",
@@ -1222,7 +1222,7 @@
     "Validation Threshold",
     "number",
     1.0,
-    "Requires this many EntityPositionS2CPackets from a player before whitelisting them. 1 = current single-packet trust; 2\u20133 hardens against crafted single-packet Grim bypasses at the cost of a slightly longer trust window.",
+    "Requires this many EntityPositionS2CPackets from a player before whitelisting them. 1 = current single-packet trust; 2–3 hardens against crafted single-packet Grim bypasses at the cost of a slightly longer trust window.",
     1.0,
     5.0,
     1
@@ -1231,7 +1231,7 @@
     "Tab-List Grace",
     "number",
     500.0,
-    "Waits this long (ms) after a player spawns before rejecting them for missing a tab-list entry \u2014 avoids flagging legit players for the one tick between spawn and tab-list packets.",
+    "Waits this long (ms) after a player spawns before rejecting them for missing a tab-list entry — avoids flagging legit players for the one tick between spawn and tab-list packets.",
     0.0,
     2000.0,
     1
@@ -1252,7 +1252,7 @@
  {
   "name": "Anti Web",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Mode",
@@ -1307,7 +1307,7 @@
  {
   "name": "Auto Anchor",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Target Range",
@@ -1410,7 +1410,7 @@
     "Only Existing",
     "check",
     false,
-    "Never place anchors \u2014 only detonate existing ones."
+    "Never place anchors — only detonate existing ones."
    ],
    [
     "Render",
@@ -1445,7 +1445,7 @@
  {
   "name": "Auto Drain",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Mode",
@@ -1532,7 +1532,7 @@
  {
   "name": "Auto Elytra",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Require Land",
@@ -1613,7 +1613,7 @@
  {
   "name": "Auto Safe Cart",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Mode",
@@ -1730,7 +1730,7 @@
  {
   "name": "Auto Shield",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Target Distance",
@@ -1790,7 +1790,7 @@
  {
   "name": "Cart Aura",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Reaction Delay",
@@ -1799,7 +1799,7 @@
      100.0,
      250.0
     ],
-    "Rolls a random delay in this window (ms) each time a new cart is acquired; the hit only fires once it passes. Aim starts tracking immediately \u2014 only the attack waits \u2014 so it reads as a human noticing the cart rather than an instant aura.",
+    "Rolls a random delay in this window (ms) each time a new cart is acquired; the hit only fires once it passes. Aim starts tracking immediately — only the attack waits — so it reads as a human noticing the cart rather than an instant aura.",
     0.0,
     1000.0,
     1
@@ -1835,7 +1835,7 @@
      50.0,
      150.0
     ],
-    "Rolls a random minimum delay in this window (ms) between consecutive hits \u2014 a fixed cadence between attack packets is an aura fingerprint, so the gap is re-rolled after every swing.",
+    "Rolls a random minimum delay in this window (ms) between consecutive hits — a fixed cadence between attack packets is an aura fingerprint, so the gap is re-rolled after every swing.",
     0.0,
     1000.0,
     1
@@ -1853,7 +1853,7 @@
     "Humanized Aim",
     "check",
     true,
-    "Adds a small distance-scaled jitter to the attack rotation so every hit doesn't ship the exact box-center angle \u2014 same correlate KillAura's Humanized Aim breaks for player targets."
+    "Adds a small distance-scaled jitter to the attack rotation so every hit doesn't ship the exact box-center angle — same correlate KillAura's Humanized Aim breaks for player targets."
    ]
   ],
   "modes": [
@@ -1864,7 +1864,7 @@
  {
   "name": "Cart Pearl Catch",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Scan Range",
@@ -1938,7 +1938,7 @@
  {
   "name": "Cobweb Placer",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Mode",
@@ -1975,7 +1975,7 @@
     "Lead Ticks",
     "number",
     10.0,
-    "Predicts the enemy this many ticks ahead for the placement (ignored when Only When Falling is on \u00c3\u00a2\u00e2\u201a\u00ac\u00e2\u20ac\u009d that mode walks the trajectory until it hits ground).",
+    "Predicts the enemy this many ticks ahead for the placement (ignored when Only When Falling is on Ã¢â‚¬â€ that mode walks the trajectory until it hits ground).",
     1.0,
     30.0,
     1
@@ -2034,7 +2034,7 @@
     "From Inventory",
     "check",
     true,
-    "If no cobweb is in the hotbar, pulls one from the main inventory with a silent SWAP (matches the AutoPickaxe hotbar\u00c3\u00a2\u00e2\u20ac\u00a0\u00e2\u20ac\u2122inventory upgrade). Reversed on the following tick so the loadout looks untouched."
+    "If no cobweb is in the hotbar, pulls one from the main inventory with a silent SWAP (matches the AutoPickaxe hotbarÃ¢â€ â€™inventory upgrade). Reversed on the following tick so the loadout looks untouched."
    ],
    [
     "Head Trap",
@@ -2083,7 +2083,7 @@
  {
   "name": "Double Anchor",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Chance",
@@ -2194,7 +2194,7 @@
  {
   "name": "Ghost Place",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Cobweb Only",
@@ -2206,7 +2206,7 @@
     "Use Offhand",
     "check",
     false,
-    "Also accept a placeable in the offhand. Main hand still takes precedence when both hands are placeable \u2014 this only catches sword-main + cobweb-offhand loadouts, where vanilla right-click on a mob would enter the entity path before ever reaching offhand block placement."
+    "Also accept a placeable in the offhand. Main hand still takes precedence when both hands are placeable — this only catches sword-main + cobweb-offhand loadouts, where vanilla right-click on a mob would enter the entity path before ever reaching offhand block placement."
    ]
   ],
   "modes": [
@@ -2217,7 +2217,7 @@
  {
   "name": "Hit Fix",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Weapon Only",
@@ -2244,7 +2244,7 @@
  {
   "name": "Hit Flick",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Players Only",
@@ -2296,7 +2296,7 @@
  {
   "name": "Instant Crossbow",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "From Inventory",
@@ -2315,7 +2315,7 @@
  {
   "name": "Instant Shield",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Swap Key",
@@ -2339,7 +2339,7 @@
  {
   "name": "Kill Aura",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Reach",
@@ -2360,7 +2360,7 @@
     "Humanized Aim",
     "check",
     true,
-    "Adds a small distance-scaled yaw/pitch jitter to the attack rotation so every hit doesn't ship the exact eye-vector angle \u2014 a perfect-center snap on every attack is a Ghost / Vulcan Killaura correlate. Uses RotationUtil.randomizeRotation, which auto-scales spread by 1/distance (short-range hits stay tight) and clamps pitch to \u00b189.9 for Grim BadPacketsN."
+    "Adds a small distance-scaled yaw/pitch jitter to the attack rotation so every hit doesn't ship the exact eye-vector angle — a perfect-center snap on every attack is a Ghost / Vulcan Killaura correlate. Uses RotationUtil.randomizeRotation, which auto-scales spread by 1/distance (short-range hits stay tight) and clamps pitch to ±89.9 for Grim BadPacketsN."
    ],
    [
     "Player Only",
@@ -2378,7 +2378,7 @@
     "Cooldown Mode",
     "select",
     "Range",
-    "Vanilla only fires at 100% charge (native MC gate). Range rolls a random threshold in the Cooldown Range window each swing (matches Triggerbot's line-37 pattern) \u2014 no two swings land at the same charge, breaking the KillAura fingerprint of a fixed threshold. MinMax pins to the window's min bound as a fixed constant (permissive: attacks fire as soon as charge >= min).",
+    "Vanilla only fires at 100% charge (native MC gate). Range rolls a random threshold in the Cooldown Range window each swing (matches Triggerbot's line-37 pattern) — no two swings land at the same charge, breaking the KillAura fingerprint of a fixed threshold. MinMax pins to the window's min bound as a fixed constant (permissive: attacks fire as soon as charge >= min).",
     [
      "Vanilla",
      "Range",
@@ -2392,7 +2392,7 @@
      88.0,
      100.0
     ],
-    "Rolls a random attack-cooldown threshold in this window each swing (%). Constant thresholds like the old 94% are a KillAura fingerprint \u2014 every swing releases at the same charge \u2014 so this jitters the release across the window to break the pattern.",
+    "Rolls a random attack-cooldown threshold in this window each swing (%). Constant thresholds like the old 94% are a KillAura fingerprint — every swing releases at the same charge — so this jitters the release across the window to break the pattern.",
     0.0,
     100.0,
     1
@@ -2401,7 +2401,7 @@
     "Miss Chance",
     "number",
     0.0,
-    "Percentage chance per fireable tick to skip the attack \u2014 a 100% hit rate is the exact stat anticheats correlate. IMPORTANT for safety: a miss sends NO packet at all (no swing, no attack, no slot swap). The anticheat sees literally nothing that tick \u2014 no wall-swing, no air-swing, no unpaired swing packet, so this can't cause a flag on its own. The only cost is the ~100ms internal cooldown before the next attempt, which is what humanizes the attack-packet cadence. 5\u201315% is a plausible human miss rate.",
+    "Percentage chance per fireable tick to skip the attack — a 100% hit rate is the exact stat anticheats correlate. IMPORTANT for safety: a miss sends NO packet at all (no swing, no attack, no slot swap). The anticheat sees literally nothing that tick — no wall-swing, no air-swing, no unpaired swing packet, so this can't cause a flag on its own. The only cost is the ~100ms internal cooldown before the next attempt, which is what humanizes the attack-packet cadence. 5–15% is a plausible human miss rate.",
     0.0,
     25.0,
     0.5
@@ -2419,7 +2419,7 @@
     "Target FOV",
     "number",
     180.0,
-    "Filters candidate targets to those inside this angular cone from your view at ACQUISITION time (degrees). Default 180 = hemisphere (no effective filter, preserves prior behavior). 360 = disabled (short-circuits). Retention is still governed by Max Yaw \u2014 a target acquired at 30\u00b0 that drifts past this cone stays locked while it remains within Max Yaw, so tighten this to prefer front-of-view targets without losing them mid-fight.",
+    "Filters candidate targets to those inside this angular cone from your view at ACQUISITION time (degrees). Default 180 = hemisphere (no effective filter, preserves prior behavior). 360 = disabled (short-circuits). Retention is still governed by Max Yaw — a target acquired at 30° that drifts past this cone stays locked while it remains within Max Yaw, so tighten this to prefer front-of-view targets without losing them mid-fight.",
     30.0,
     360.0,
     1
@@ -2442,7 +2442,7 @@
      "Head",
      "Chest"
     ],
-    "Anatomy regions the attack may aim at. Each enabled region contributes a candidate hitbox point (X/Z clamped to the hitbox like eyeReachTo, Y sliced to that anatomy band); the region whose candidate lands closest to your eye is picked. Head is the default aim vector \u2014 a headshot every frame is a Ghost / Vulcan / Grim AimEyeLock correlate \u2014 so Chest is on by default alongside Head, and the module can pick whichever gives the tighter angle per attack. Enable Legs / Thighs to open low-angle attacks against sneaking or crouched targets. Empty selection falls back to eye.",
+    "Anatomy regions the attack may aim at. Each enabled region contributes a candidate hitbox point (X/Z clamped to the hitbox like eyeReachTo, Y sliced to that anatomy band); the region whose candidate lands closest to your eye is picked. Head is the default aim vector — a headshot every frame is a Ghost / Vulcan / Grim AimEyeLock correlate — so Chest is on by default alongside Head, and the module can pick whichever gives the tighter angle per attack. Enable Legs / Thighs to open low-angle attacks against sneaking or crouched targets. Empty selection falls back to eye.",
     [
      "Head",
      "Neck",
@@ -2483,7 +2483,7 @@
  {
   "name": "No Miss Delay",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Humanize %",
@@ -2498,7 +2498,7 @@
     "In Combat Only",
     "check",
     false,
-    "Only preserves the cooldown / hides the swing when a hostile player (alive, not self, not friend, passes AntiBot) is within Range. Out of combat, defers to vanilla so open-world air-swings look normal \u2014 otherwise every miss on a mob, a fence, or empty air ships a suppressed reset that has no PvP purpose and stands out on server logs."
+    "Only preserves the cooldown / hides the swing when a hostile player (alive, not self, not friend, passes AntiBot) is within Range. Out of combat, defers to vanilla so open-world air-swings look normal — otherwise every miss on a mob, a fence, or empty air ships a suppressed reset that has no PvP purpose and stands out on server logs."
    ],
    [
     "Range",
@@ -2519,7 +2519,7 @@
  {
   "name": "Pearl Follow",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Thrower Range",
@@ -2534,7 +2534,7 @@
     "Min Landing Distance",
     "number",
     8.0,
-    "Ignores pearls landing this close to us \u2014 skips hole-fight up-close pearls that would drop the enemy inside our own bubble (blocks).",
+    "Ignores pearls landing this close to us — skips hole-fight up-close pearls that would drop the enemy inside our own bubble (blocks).",
     0.0,
     50.0,
     1
@@ -2591,7 +2591,7 @@
     "Target Only",
     "check",
     false,
-    "Only chases pearls whose thrower is your locked TargetManager target. Skips everyone else regardless of Thrower Range \u2014 the setting has already narrowed us to one enemy. Note: while enabled, the module goes silent if no target is locked (fresh join, target timed out at >15 blocks / 5s since last hit) \u2014 that's the intended semantics, not a bug. Turn off to fall back to the range-based filter."
+    "Only chases pearls whose thrower is your locked TargetManager target. Skips everyone else regardless of Thrower Range — the setting has already narrowed us to one enemy. Note: while enabled, the module goes silent if no target is locked (fresh join, target timed out at >15 blocks / 5s since last hit) — that's the intended semantics, not a bug. Turn off to fall back to the range-based filter."
    ]
   ],
   "modes": [
@@ -2605,7 +2605,7 @@
  {
   "name": "Totem Hit",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [],
   "modes": [],
   "source": "combat.TotemHit"
@@ -2613,7 +2613,7 @@
  {
   "name": "Xbow Cart",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Activation",
@@ -2648,6 +2648,42 @@
     0.0,
     180.0,
     1
+   ],
+   [
+    "Cart Delay",
+    "number",
+    0,
+    "Extra ticks before the minecart is placed.",
+    0,
+    20,
+    1
+   ],
+   [
+    "Fire Delay",
+    "number",
+    0,
+    "Extra ticks before the fire is lit.",
+    0,
+    20,
+    1
+   ],
+   [
+    "Bow Speed",
+    "select",
+    "Instant",
+    "How fast the loaded crossbow is shot after the switch.",
+    [
+     "Instant",
+     "Fast",
+     "Normal",
+     "Slow"
+    ]
+   ],
+   [
+    "Restore Slot",
+    "check",
+    true,
+    "Goes back to the slot you were holding."
    ]
   ],
   "modes": [
@@ -2658,7 +2694,7 @@
  {
   "name": "Auto Totem",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Mode",
@@ -2836,7 +2872,7 @@
  {
   "name": "AutoCart",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Switch Delay",
@@ -2999,7 +3035,7 @@
  {
   "name": "Safe Anchor",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Mode",
@@ -3052,7 +3088,7 @@
      20.0,
      100.0
     ],
-    "Waits a random time in this range (ms). Legit: after your anchor place packet before firing the cover. Blatant: reaction time after first noticing an anchor, and between covers. Vanilla auto-cover is one tick (~50 ms) \u2014 a fixed, machine-perfect reaction. Humans take 200+ ms; a randomized 80-160 ms window looks reactive without being fatally slow.",
+    "Waits a random time in this range (ms). Legit: after your anchor place packet before firing the cover. Blatant: reaction time after first noticing an anchor, and between covers. Vanilla auto-cover is one tick (~50 ms) — a fixed, machine-perfect reaction. Humans take 200+ ms; a randomized 80-160 ms window looks reactive without being fatally slow.",
     0.0,
     500.0,
     1
@@ -3105,7 +3141,7 @@
  {
   "name": "Silent Aim",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Player Only",
@@ -3153,7 +3189,7 @@
     "Max Pitch",
     "number",
     90.0,
-    "Caps silent aim at this pitch offset from your view (degrees). Pitch is intrinsically clamped to \u00b190 so no seam-wrap folding is needed \u2014 a plain absolute delta. Default 90 is a no-op ceiling; tighten to reject aim vectors that would ship a suspicious head-snap up/down (e.g. crystalled feet directly below the crosshair).",
+    "Caps silent aim at this pitch offset from your view (degrees). Pitch is intrinsically clamped to ±90 so no seam-wrap folding is needed — a plain absolute delta. Default 90 is a no-op ceiling; tighten to reject aim vectors that would ship a suspicious head-snap up/down (e.g. crystalled feet directly below the crosshair).",
     0.0,
     90.0,
     1
@@ -3207,7 +3243,7 @@
  {
   "name": "Trigger Bot",
   "category": "Combat",
-  "icon": "\u2694",
+  "icon": "⚔",
   "settings": [
    [
     "Targets",
@@ -3233,7 +3269,7 @@
     "Sticky Range",
     "number",
     5.0,
-    "Distance at which a locked sticky target is released. Was hardcoded 5.0 \u2014 expose it so users can tighten (kite-heavy fights, avoid re-lock over a wall) or loosen (long-reach setups). Range 3\u20138: 3 is roughly a sword swing, 8 covers a mace / spear-reach extension.",
+    "Distance at which a locked sticky target is released. Was hardcoded 5.0 — expose it so users can tighten (kite-heavy fights, avoid re-lock over a wall) or loosen (long-reach setups). Range 3–8: 3 is roughly a sword swing, 8 covers a mace / spear-reach extension.",
     3.0,
     8.0,
     0.1
@@ -3284,7 +3320,7 @@
     "Ignore Friends",
     "check",
     true,
-    "Skips players on your Socials friend list. Off = Triggerbot will happily attack friends whose name matches your list (previous behavior \u2014 no socials guard existed)."
+    "Skips players on your Socials friend list. Off = Triggerbot will happily attack friends whose name matches your list (previous behavior — no socials guard existed)."
    ],
    [
     "Debug Targets",
@@ -3311,7 +3347,7 @@
      80.0,
      100.0
     ],
-    "Fires within this attack-cooldown window (%). 80\u2013100 is the default.",
+    "Fires within this attack-cooldown window (%). 80–100 is the default.",
     0.0,
     100.0,
     1
@@ -3326,7 +3362,7 @@
     "Miss Chance",
     "number",
     0.0,
-    "Percentage chance for a fireable player acquisition to be missed. A missed player is not retried until the crosshair leaves or switches target, or Require Left Click is released. Crystals are never missed. 5\u201315% is a plausible human miss rate.",
+    "Percentage chance for a fireable player acquisition to be missed. A missed player is not retried until the crosshair leaves or switches target, or Require Left Click is released. Crystals are never missed. 5–15% is a plausible human miss rate.",
     0.0,
     25.0,
     0.5
@@ -3338,7 +3374,7 @@
      100.0,
      200.0
     ],
-    "Millisecond gate that replaces the vanilla attack-cooldown check when Weapon Only is OFF. Before this, holding a shovel / totem / bow / fist against a player let Triggerbot fire every tick because the cooldown branch was gated on `weapon`. Rolls a random ms threshold in this window per fire (jitter matches AutoShieldBreaker's breakCooldown pattern \u2014 a fixed threshold is trivially fingerprintable). Crystals bypass this gate entirely.",
+    "Millisecond gate that replaces the vanilla attack-cooldown check when Weapon Only is OFF. Before this, holding a shovel / totem / bow / fist against a player let Triggerbot fire every tick because the cooldown branch was gated on `weapon`. Rolls a random ms threshold in this window per fire (jitter matches AutoShieldBreaker's breakCooldown pattern — a fixed threshold is trivially fingerprintable). Crystals bypass this gate entirely.",
     0.0,
     1000.0,
     1

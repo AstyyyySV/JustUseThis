@@ -69,7 +69,8 @@ public final class ModuleManager {
       moduleArray[22] = new AutoDrainModule();
 
       moduleArray[23] = new RightClickShieldModule();
-      Module[] adaptiveModuleArray = new Module[]{new AdaptiveAIModule()};
+      Module[] adaptiveModuleArray = new Module[]{new PvpAiModule(), new cc.mochi.combat.AutoCritModule(),
+            new cc.mochi.combat.ShieldBreakerModule(), new cc.mochi.combat.SwordSpacingModule()};
       this.addModules(moduleArray);
       this.addModules(adaptiveModuleArray);
       this.addModules(new Module[]{new cc.mochi.combat.WTapModule(), new cc.mochi.combat.AutoGapModule(),
