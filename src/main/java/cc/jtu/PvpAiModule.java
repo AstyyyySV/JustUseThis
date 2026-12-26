@@ -12,8 +12,11 @@ import java.util.concurrent.ThreadLocalRandom;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.FoodComponent;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.hit.EntityHitResult;
@@ -37,7 +40,7 @@ public final class PvpAiModule extends Module {
    private final BooleanSetting movement = new BooleanSetting("Control Movement", true);
    private final BooleanSetting strafe = new BooleanSetting("Strafe", true);
    private final BooleanSetting shield = new BooleanSetting("Use Shield", true);
-   private final BooleanSetting heal = new BooleanSetting("Eat Golden Apples", true);
+   private final BooleanSetting heal = new BooleanSetting("Eat Food", true);
    private final BooleanSetting breakShields = new BooleanSetting("Break Shields With Axe", true);
    private final BooleanSetting useModules = new BooleanSetting("Use Mace And Crystal Modules", true);
    private final BooleanSetting hud = new BooleanSetting("Show HUD", true);
@@ -56,6 +59,11 @@ public final class PvpAiModule extends Module {
    private int tapTicks;
    private int planTicks;
    private int eatTicks;
+   private int eatSlot = -1;
+   private int eatCount;
+   private final ArrayDeque<Long> hitsDealt = new ArrayDeque<>();
+   private Plan wanted = Plan.COMBO;
+   private String reason = "";
    private int counterTicks;
    private int lastHurt;
    private String kit = "";
@@ -71,6 +79,7 @@ public final class PvpAiModule extends Module {
    public void onEnable() {
       lastHurt = 0;
       hitsTaken.clear();
+      hitsDealt.clear();
       // These would fight the AI over the camera, the clicks and the strafe keys.
       pause("Aim Assist");
       pause("Trigger Bot");
@@ -101,7 +110,8 @@ public final class PvpAiModule extends Module {
          counterTicks--;
       }
       lastHurt = hurt;
-      while (!hitsTaken.isEmpty() && now - hitsTaken.peekFirst() > 3000L) hitsTaken.removeFirst();
+      while (!hitsTaken.isEmpty() && now - hitsTaken.peekFirst() > 4000L) hitsTaken.removeFirst();
+      while (!hitsDealt.isEmpty() && now - hitsDealt.peekFirst() > 4000L) hitsDealt.removeFirst();
 
       target = pickTarget();
       if (target == null) {
@@ -115,8 +125,8 @@ public final class PvpAiModule extends Module {
       boolean crystals = Combat.find(Items.END_CRYSTAL) >= 0 && Combat.find(Items.OBSIDIAN) >= 0;
       kit = crystals ? mace ? "Crystal + Mace" : "Crystal" : mace ? "Mace" : sword >= 0 ? "Sword" : axe >= 0 ? "Axe" : "Fists";
       if (planTicks-- <= 0) {
-         plan = choosePlan();
-         planTicks = 15;
+         updatePlan();
+         planTicks = 8;
       }
 
       double distance = Combat.reach(target);
@@ -157,27 +167,43 @@ public final class PvpAiModule extends Module {
       fight(distance, sword, axe);
    }
 
-   private Plan choosePlan() {
+   /** A fixed mode is used at once. Auto only switches after seeing the same answer twice, so it does not flicker. */
+   private void updatePlan() {
       switch (mode.getSelected()) {
-         case "Combo" -> {
-            return Plan.COMBO;
+         case "Combo" -> plan = Plan.COMBO;
+         case "Protection" -> plan = Plan.PROTECTION;
+         case "Damage" -> plan = Plan.DAMAGE;
+         default -> {
+            Plan next = choosePlan();
+            float mine = mc.player.getHealth() + mc.player.getAbsorptionAmount();
+            if (next == wanted || next == Plan.PROTECTION && mine <= 7.0F) plan = next;
+            wanted = next;
+            return;
          }
-         case "Protection" -> {
-            return Plan.PROTECTION;
-         }
-         case "Damage" -> {
-            return Plan.DAMAGE;
-         }
-         default -> {}
       }
+      reason = "";
+   }
+
+   private Plan choosePlan() {
       float mine = mc.player.getHealth() + mc.player.getAbsorptionAmount();
       float theirs = target.getHealth() + target.getAbsorptionAmount();
-      int pressure = hitsTaken.size();
-      if (mine <= 9.0F || pressure >= 3 && mine <= 14.0F) return Plan.PROTECTION;
-      if (theirs <= 8.0F || target.isBlocking()) return Plan.DAMAGE;
-      // An aggressive opponent is answered with knockback; a passive one with criticals.
-      if (pressure >= 1 || target.isSprinting()) return Plan.COMBO;
-      return Plan.DAMAGE;
+      int taken = hitsTaken.size(), dealt = hitsDealt.size();
+      // One or two hits from the end: finish them.
+      if (theirs <= 6.0F && mine >= theirs - 2.0F) return why(Plan.DAMAGE, "finishing");
+      if (mine <= 8.0F && theirs > mine) return why(Plan.PROTECTION, "low health");
+      if (taken >= dealt + 3 && mine + 4.0F < theirs) return why(Plan.PROTECTION, "losing the trade");
+      if (taken >= 1) return why(Plan.COMBO, "they are hitting");
+      if (dealt >= 2) return why(Plan.COMBO, "keeping the combo");
+      if (target.isBlocking()) return why(Plan.COMBO, "they are blocking");
+      // Nobody has hit you for a while and they are barely moving: crits are free.
+      double speed = Math.hypot(target.getX() - target.lastX, target.getZ() - target.lastZ);
+      if (speed < 0.08 && Combat.reach(target) < 4.0) return why(Plan.DAMAGE, "passive target");
+      return why(Plan.COMBO, "pressing");
+   }
+
+   private Plan why(Plan choice, String text) {
+      reason = text;
+      return choice;
    }
 
    private void fight(double distance, int sword, int axe) {
@@ -205,13 +231,16 @@ public final class PvpAiModule extends Module {
          if (plan == Plan.DAMAGE && !mc.player.isOnGround() && !falling) return;
       }
       Combat.attack(target);
+      hitsDealt.add(System.currentTimeMillis());
       action = axeNow ? "Breaking shield" : falling && !mc.player.isSprinting() ? "Critical" : "Hit";
       // Let go of sprint right after the hit, so the next one knocks back again.
       tapTicks = plan == Plan.PROTECTION ? 4 : 1 + ThreadLocalRandom.current().nextInt(2);
    }
 
    private void moveAround(double distance) {
-      double ideal = plan == Plan.PROTECTION ? 3.4 : plan == Plan.COMBO ? 2.7 : 2.4;
+      // Protection steps in only when the sword is ready, then steps back out.
+      boolean ready = mc.player.getAttackCooldownProgress(0.5F) >= 0.9F;
+      double ideal = plan == Plan.PROTECTION ? ready ? 2.7 : 3.6 : plan == Plan.COMBO ? 2.7 : 2.4;
       boolean falling = !mc.player.isOnGround() && mc.player.getVelocity().y < 0.1;
       if (tapTicks > 0) {
          tapTicks--;
@@ -251,21 +280,73 @@ public final class PvpAiModule extends Module {
       return mc.world.isAir(pos) && mc.world.isAir(pos.down()) && mc.world.isAir(pos.down(2));
    }
 
-   /** Backs off and eats when low. Returns true while eating. */
+   /** Eats the best food in the hotbar when it is worth it. Returns true while eating. */
    private boolean eat(double distance, boolean move) {
-      float health = mc.player.getHealth() + mc.player.getAbsorptionAmount();
-      int apple = Combat.find(Items.GOLDEN_APPLE);
-      if (eatTicks <= 0 && (health > 11.0F || apple < 0 || distance < 3.5)) return false;
-      if (eatTicks <= 0) eatTicks = 36;
-      if (apple < 0 || --eatTicks <= 0) {
-         eatTicks = 0;
-         return false;
+      if (eatSlot >= 0) {
+         ItemStack stack = mc.player.getInventory().getStack(eatSlot);
+         if (--eatTicks <= 0 || stack.isEmpty() || stack.getCount() < eatCount) {
+            stopEating();
+            return false;
+         }
+      } else {
+         float health = mc.player.getHealth() + mc.player.getAbsorptionAmount();
+         int hunger = mc.player.getHungerManager().getFoodLevel();
+         int slot = bestFood(health, hunger);
+         if (slot < 0) return false;
+         ItemStack stack = mc.player.getInventory().getStack(slot);
+         boolean apple = golden(stack);
+         // Golden apples are for low health. Other food keeps hunger high enough to sprint and regenerate.
+         boolean needed = apple ? health <= 12.0F : hunger <= 6 || hunger < 18 && health < 18.0F;
+         // Do not start in their face unless it is the only way to live.
+         if (!needed || distance < 3.5 && !(apple && health <= 8.0F)) return false;
+         eatSlot = slot;
+         eatCount = stack.getCount();
+         eatTicks = 50;
       }
-      Combat.select(apple);
+      Combat.select(eatSlot);
       press(mc.options.useKey);
       if (move) press(mc.options.backKey);
-      action = "Healing";
+      if (useModules.isOn()) {
+         module("Auto Mace", false);
+         module("Auto Crystal", false);
+         AutoCrystalModule.aiDriven = false;
+      }
+      aiming = true;
+      action = "Eating " + mc.player.getInventory().getStack(eatSlot).getName().getString();
       return true;
+   }
+
+   private void stopEating() {
+      eatSlot = -1;
+      eatTicks = 0;
+   }
+
+   private static boolean golden(ItemStack stack) {
+      return stack.isOf(Items.GOLDEN_APPLE) || stack.isOf(Items.ENCHANTED_GOLDEN_APPLE);
+   }
+
+   /** Enchanted apple, then golden apple, then whatever food restores the most. Harmful food is never picked. */
+   private int bestFood(float health, int hunger) {
+      int best = -1;
+      double bestScore = 0.0;
+      for (int slot = 0; slot < 9; slot++) {
+         ItemStack stack = mc.player.getInventory().getStack(slot);
+         FoodComponent food = stack.get(DataComponentTypes.FOOD);
+         if (food == null || stack.isOf(Items.ROTTEN_FLESH) || stack.isOf(Items.SPIDER_EYE) || stack.isOf(Items.POISONOUS_POTATO)
+               || stack.isOf(Items.PUFFERFISH) || stack.isOf(Items.CHICKEN) || stack.isOf(Items.CHORUS_FRUIT)
+               || stack.isOf(Items.SUSPICIOUS_STEW)) continue;
+         // Normal food cannot be eaten on a full hunger bar.
+         if (!golden(stack) && hunger >= 20) continue;
+         double score = stack.isOf(Items.ENCHANTED_GOLDEN_APPLE) ? 1000.0 : stack.isOf(Items.GOLDEN_APPLE) ? 500.0
+               : food.nutrition() + food.saturation();
+         // Apples are kept for a fight that needs them; a hungry player at good health eats normal food.
+         if (golden(stack) && health > 12.0F) continue;
+         if (score > bestScore) {
+            bestScore = score;
+            best = slot;
+         }
+      }
+      return best;
    }
 
    private boolean obsidianNear() {
@@ -310,7 +391,8 @@ public final class PvpAiModule extends Module {
          aim.reset();
       }
       if (hud.isOn() && !mc.options.hudHidden) {
-         String title = "PvP AI  " + plan.name().charAt(0) + plan.name().substring(1).toLowerCase(java.util.Locale.ROOT);
+         String title = "PvP AI  " + (mode.equals("Auto") ? "Auto: " : "") + plan.name().charAt(0)
+               + plan.name().substring(1).toLowerCase(java.util.Locale.ROOT) + (reason.isEmpty() ? "" : " (" + reason + ")");
          String detail = kit + "  -  " + action;
          int width = Math.max(mc.textRenderer.getWidth(title), mc.textRenderer.getWidth(detail)) + 10;
          var context = event.getContext();
@@ -336,7 +418,7 @@ public final class PvpAiModule extends Module {
       for (Module module : enabledByAi) module.setEnabled(false);
       enabledByAi.clear();
       AutoCrystalModule.aiDriven = false;
-      eatTicks = 0;
+      stopEating();
       counterTicks = 0;
       aim.reset();
    }

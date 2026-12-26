@@ -13,7 +13,7 @@ A **PvP AI** joga a luta por você. Ela é uma IA **por regras**: não aprende, 
 - **Se move:** aproxima, recua e faz strafe para fora da sua linha de visão, evitando beiradas.
 - **Sword:** ataca com o cooldown cheio, solta o sprint depois do hit (knockback para combo) e pula para critar.
 - **Axe:** quebra o escudo de quem está bloqueando.
-- **Defesa:** levanta o escudo e come gapple com pouca vida.
+- **Defesa:** levanta o escudo e come quando precisa.
 - **Mace:** liga o Auto Mace quando você está caindo no alvo ou acabou de levar um hit.
 - **Crystal:** liga o Auto Crystal quando está perto e há obsidiana (ou no modo Damage).
 
@@ -26,16 +26,21 @@ A **PvP AI** joga a luta por você. Ela é uma IA **por regras**: não aprende, 
 | **Damage** | Prioriza críticos |
 | **Auto** | Escolhe entre os três durante a luta |
 
-No **Auto**:
+No **Auto** (o HUD mostra o motivo da escolha):
 
-1. Sua vida baixa (ou média e levando vários hits) → Protection.
-2. Vida do alvo baixa, ou alvo de escudo levantado → Damage.
-3. Você está apanhando, ou o alvo está correndo para cima → Combo.
-4. Alvo passivo → Damage.
+1. Alvo quase morto e sua vida não está muito atrás → Damage (finalizar).
+2. Sua vida baixa, ou perdendo muito a troca → Protection.
+3. Você está apanhando, está comboando ou o alvo está de escudo → Combo.
+4. Alvo parado perto de você → Damage.
+5. Caso contrário → Combo.
+
+### Comida
+
+A IA come da hotbar: **egap**, depois **gapple**, depois a comida que mais recupera. Gapples só com pouca vida; comida comum quando a fome baixa. Comidas que fazem mal são ignoradas.
 
 ### Configurações
 
-Mode, Targets (só players ou players + mobs), Target Range, Aim Style, Aim Speed, Aim Smoothness, Attack Reach, Control Movement, Strafe, Use Shield, Eat Golden Apples, Break Shields With Axe, Use Mace And Crystal Modules, Show HUD.
+Mode, Targets (só players ou players + mobs), Target Range, Aim Style, Aim Speed, Aim Smoothness, Attack Reach, Control Movement, Strafe, Use Shield, Eat Food, Break Shields With Axe, Use Mace And Crystal Modules, Show HUD.
 
 Se você apertar WASD, o movimento volta a ser seu. Ao ligar, a IA pausa Aim Assist, Trigger Bot, Target Strafe e W Tap, e religa quando é desligada.
 
@@ -56,7 +61,7 @@ Se você apertar WASD, o movimento volta a ser seu. Ao ligar, a IA pausa Aim Ass
 
 ## Menu
 
-Right Shift abre o menu (**Linux** ou **Compact**, em Click GUI). No menu de pausa há um botão no canto inferior direito. No Linux: toque liga/desliga o módulo, `>_` (ou botão direito) abre as configurações.
+Right Shift abre o menu (a ClickGUI clássica do cliente). No menu de pausa há um botão no canto inferior direito.
 
 ## Onde o combate funciona
 

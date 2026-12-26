@@ -5,18 +5,6 @@ import java.awt.Color;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class ClickGuiModule extends Module {
-   public static final ChoiceSetting menuStyleSetting = new ChoiceSetting("Menu", "Linux", "Linux", "Compact");
-   public static final BooleanSetting loadingScreenSetting = new BooleanSetting("Loading Screen", true);
-   public static final DoubleSetting loadingTimeSetting = new DoubleSetting("Loading Time (ms)", 100.0, 3000.0, 700.0, 50.0);
-   public static final DoubleSetting menuScaleSetting = new DoubleSetting("Menu Scale", 0.5, 2.0, 1.0, 0.05);
-   public static final DoubleSetting menuWidthSetting = new DoubleSetting("Menu Width", 290.0, 640.0, 430.0, 10.0);
-   public static final DoubleSetting menuHeightSetting = new DoubleSetting("Menu Height", 180.0, 420.0, 260.0, 10.0);
-   public static final ChoiceSetting menuThemeSetting = new ChoiceSetting("Menu Theme", "Violet", "Violet", "Ocean", "Emerald", "Sunset", "Rose", "Custom");
-   public static final ColorSetting menuAccentSetting = new ColorSetting("Menu Accent", 0x7C6CFF);
-   public static final DoubleSetting panelOpacitySetting = new DoubleSetting("Panel Opacity (%)", 30.0, 100.0, 92.0, 1.0);
-   public static final BooleanSetting menuDescriptionsSetting = new BooleanSetting("Menu Descriptions", true);
-   public static final BooleanSetting menuSoundsSetting = new BooleanSetting("Menu Sounds", false);
-
    /** Key that opens (and closes) the menu. */
    public static int menuKey() {
       for (Object module : JtuClient.INSTANCE.getModuleManager().getModules()) {
@@ -25,15 +13,15 @@ public class ClickGuiModule extends Module {
       return 344;
    }
 
-   /** Opens the menu chosen in "Menu Style". */
+   /** Opens the menu. */
    static void openMenu() {
       if (mc.currentScreen != null) return;
       showMenu();
    }
 
-   /** Opens the chosen menu, replacing whatever screen is up (the pause menu button uses this). */
+   /** Opens the menu, replacing whatever screen is up (the pause menu button uses this). */
    public static void showMenu() {
-      mc.setScreen(menuStyleSetting.equals("Linux") ? new LinuxScreen() : new MenuScreen());
+      mc.setScreen(PlatformService.isMobile() ? new ClickGuiOverlayScreen() : new ClickGuiScreen());
    }
 
    public static final ChoiceSetting themeSetting;
@@ -206,8 +194,6 @@ public class ClickGuiModule extends Module {
       settingArray[24] = closingDurationSetting;
       settingArray[25] = easingSetting;
       settingArray[26] = reducedMotionSetting;
-      this.addSettings(menuStyleSetting, loadingScreenSetting, loadingTimeSetting, menuScaleSetting, menuWidthSetting,
-            menuHeightSetting, menuThemeSetting, menuAccentSetting, panelOpacitySetting, menuDescriptionsSetting, menuSoundsSetting);
       this.addSettings(settingArray);
    }
 
