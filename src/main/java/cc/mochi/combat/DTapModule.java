@@ -1,0 +1,214 @@
+package cc.mochi.combat;
+
+import cc.mochi.BooleanSetting;
+import cc.mochi.ChoiceSetting;
+import cc.mochi.DoubleSetting;
+import cc.mochi.Module;
+import cc.mochi.ModuleCategory;
+import cc.mochi.event.impl.player.AttackEvent;
+import cc.mochi.event.impl.player.DoAttackEvent;
+import cc.mochi.event.impl.player.TickEvent;
+import cc.mochi.event.impl.render.Render2DEvent;
+import meteordevelopment.orbit.EventHandler;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.Items;
+import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * D-tap setup: you hit with the sword for the knockback, it looks at the ground next to your opponent, places obsidian
+ * and leaves the end crystal in your hand. Placing and hitting the crystal is up to you.
+ */
+public final class DTapModule extends Module {
+   private enum Stage { IDLE, WAIT, AIM, CRYSTAL }
+
+   private final ChoiceSetting targets = new ChoiceSetting("Targets", "Players", "Players", "Players + Mobs");
+   private final BooleanSetting swapSword = new BooleanSetting("Swap To Sword On Hit", true);
+   private final DoubleSetting delay = new DoubleSetting("Delay After Hit (ticks)", 0.0, 10.0, 2.0, 1.0);
+   private final DoubleSetting smoothness = new DoubleSetting("Cinematic Smoothness", 1.0, 10.0, 2.5, 0.5);
+   private final DoubleSetting speed = new DoubleSetting("Cinematic Max Speed", 90.0, 1440.0, 720.0, 10.0);
+   private final DoubleSetting reach = new DoubleSetting("Place Range", 2.5, 4.5, 4.5, 0.1);
+
+   private final CameraSpring spring = new CameraSpring();
+   private Stage stage = Stage.IDLE;
+   private LivingEntity target;
+   private BlockPos place;
+   private int ticks;
+   private int total;
+   private int slot;
+
+   public DTapModule() {
+      super("DTap Crystal", "Sword hit, then obsidian and crystal ready in hand.", ModuleCategory.COMBAT);
+      addSettings(targets, swapSword, delay, smoothness, speed, reach);
+   }
+
+   private boolean opponent(LivingEntity living) {
+      return Combat.valid(living, targets.getSelected(), true, false);
+   }
+
+   /** Runs before the click is sent, so the hit itself is already made with the sword. */
+   @EventHandler
+   private void onClick(DoAttackEvent event) {
+      if (!swapSword.isOn() || !Combat.ready() || Combat.find(Items.OBSIDIAN) < 0 || Combat.find(Items.END_CRYSTAL) < 0
+            || !(mc.crosshairTarget instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity living)
+            || !opponent(living) || mc.player.getMainHandStack().isIn(ItemTags.SWORDS)) return;
+      for (int i = 0; i < 9; i++) {
+         if (mc.player.getInventory().getStack(i).isIn(ItemTags.SWORDS)) {
+            Combat.select(i);
+            return;
+         }
+      }
+   }
+
+   @EventHandler
+   private void onAttack(AttackEvent event) {
+      if (stage != Stage.IDLE || !Combat.ready() || !(event.getTarget() instanceof LivingEntity living)
+            || !opponent(living) || living.hurtTime > 0 || !mc.player.getMainHandStack().isIn(ItemTags.SWORDS)
+            || Combat.find(Items.OBSIDIAN) < 0 || Combat.find(Items.END_CRYSTAL) < 0) return;
+      target = living;
+      slot = Combat.selected();
+      ticks = total = 0;
+      stage = Stage.WAIT;
+   }
+
+   @EventHandler
+   private void onTick(TickEvent event) {
+      if (stage == Stage.IDLE) return;
+      // Changing slot yourself cancels it, as does losing the target.
+      if (!Combat.ready() || Combat.selected() != slot || ++total > 40 || !target.isAlive()) {
+         stop();
+         return;
+      }
+      ticks++;
+      switch (stage) {
+         case WAIT -> {
+            if (ticks <= delay.intValue()) return;
+            place = findPlace();
+            if (place == null) {
+               // The target may still be flying from the knockback; keep looking for a moment.
+               if (ticks > delay.intValue() + 8) stop();
+               return;
+            }
+            ticks = 0;
+            spring.reset();
+            stage = Stage.AIM;
+         }
+         case AIM -> {
+            if (!placeable(place)) {
+               ticks = 0;
+               stage = Stage.WAIT;
+               return;
+            }
+            if (angleTo(aimPoint()) > 2.5F) {
+               if (ticks > 20) stop();
+               return;
+            }
+            int obsidian = Combat.find(Items.OBSIDIAN);
+            if (obsidian < 0) {
+               stop();
+               return;
+            }
+            Combat.select(obsidian);
+            slot = obsidian;
+            BlockHitResult hit = new BlockHitResult(aimPoint(), Direction.UP, place.down(), false);
+            mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit);
+            mc.player.swingHand(Hand.MAIN_HAND);
+            ticks = 0;
+            stage = Stage.CRYSTAL;
+         }
+         case CRYSTAL -> {
+            if (ticks == 1) {
+               int crystal = Combat.find(Items.END_CRYSTAL);
+               if (crystal < 0 || !mc.world.getBlockState(place).isOf(Blocks.OBSIDIAN)) {
+                  stop();
+                  return;
+               }
+               Combat.select(crystal);
+               slot = crystal;
+            } else if (ticks > 4) {
+               // A few more ticks of aim leave the crosshair on the obsidian.
+               stop();
+            }
+         }
+         default -> {}
+      }
+   }
+
+   @EventHandler
+   private void onFrame(Render2DEvent event) {
+      if (stage != Stage.AIM && stage != Stage.CRYSTAL || mc.player == null || mc.currentScreen != null) return;
+      spring.aim(aimPoint(), smoothness.floatValue(), speed.floatValue(), true);
+   }
+
+   /** The middle of the top face of the block under the obsidian, which is also where the obsidian's top lines up. */
+   private Vec3d aimPoint() {
+      return new Vec3d(place.getX() + 0.5, place.getY(), place.getZ() + 0.5);
+   }
+
+   private float angleTo(Vec3d point) {
+      float[] to = Combat.rotationTo(point);
+      float yaw = MathHelper.wrapDegrees(to[0] - mc.player.getYaw());
+      float pitch = to[1] - mc.player.getPitch();
+      return (float) Math.sqrt(yaw * yaw + pitch * pitch);
+   }
+
+   /** Room for obsidian with a solid block under it and space for the crystal above. */
+   private boolean placeable(BlockPos pos) {
+      BlockState below = mc.world.getBlockState(pos.down());
+      return mc.world.getBlockState(pos).isReplaceable()
+            && below.isSideSolidFullSquare(mc.world, pos.down(), Direction.UP) && !below.hasBlockEntity()
+            && mc.world.getBlockState(pos.up()).isAir()
+            && mc.world.getOtherEntities(null, new Box(pos)).isEmpty()
+            && mc.world.getOtherEntities(null, new Box(pos.up())).isEmpty()
+            && mc.player.getEyePos().distanceTo(new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5)) <= reach.getValue()
+            // The top face has to be seen from above.
+            && mc.player.getEyePos().y > pos.getY();
+   }
+
+   /** Ground beside the target, preferring its sides (seen from you) over in front or behind. */
+   private BlockPos findPlace() {
+      BlockPos feet = target.getBlockPos();
+      double dx = target.getX() - mc.player.getX(), dz = target.getZ() - mc.player.getZ();
+      double length = Math.max(0.001, Math.sqrt(dx * dx + dz * dz));
+      BlockPos best = null;
+      double bestScore = Double.MAX_VALUE;
+      for (int x = -2; x <= 2; x++) {
+         for (int z = -2; z <= 2; z++) {
+            for (int y = 0; y >= -2; y--) {
+               BlockPos pos = feet.add(x, y, z);
+               if (!placeable(pos)) continue;
+               double ox = pos.getX() + 0.5 - target.getX(), oz = pos.getZ() + 0.5 - target.getZ();
+               double away = Math.sqrt(ox * ox + oz * oz);
+               double inLine = away < 0.001 ? 1.0 : Math.abs(ox * dx + oz * dz) / (away * length);
+               double score = away + inLine * 0.8 - y * 0.5;
+               if (score < bestScore) {
+                  bestScore = score;
+                  best = pos;
+               }
+            }
+         }
+      }
+      return best;
+   }
+
+   private void stop() {
+      stage = Stage.IDLE;
+      target = null;
+      place = null;
+      spring.reset();
+   }
+
+   @Override
+   public void onDisable() {
+      stop();
+   }
+}
