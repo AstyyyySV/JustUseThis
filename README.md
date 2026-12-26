@@ -1,33 +1,80 @@
 # JustUseThis
 
-Cliente Fabric para Minecraft Java 1.21.11, com foco em uma experiência clean, responsiva e suave para combate, especialmente Aim Assist, TriggerBot e AutoMace.
+Cliente Fabric para Minecraft Java 1.21.11: o JustUseThis junto com o KOTH client, para o seu mundo, sua LAN e seus bots.
 
-## Base e referências
+## PvP AI (aba Combat)
 
-- **Base compilável:** source Fabric fornecido pelo usuário, adaptado integralmente para a identidade `JustUseThis`.
-- **Referência de comportamento:** source Orchard fornecido em `Orchard-1.8.9-src.zip`, usado para comparar seleção de alvo, smoothing, estados de Mace e organização visual.
-- Os ZIPs originais foram preservados no repositório para rastreabilidade. A implementação final evita depender das classes ofuscadas do Orchard.
+A **PvP AI** joga a luta por você. Ela é uma IA **por regras**: não aprende, não usa rede neural e nunca foi medida contra um tier. Não dá para prometer HT1 ou LT2; o nível real só aparece testando contra os seus bots.
 
-## Funcionalidades principais
+### O que ela faz
 
-- Aim Assist com tracking de alvo, prediction, smoothing, randomização humanizada, FOV, range, escolha de ponto de mira e perfis de arma.
-- TriggerBot com validação do alvo no crosshair, cooldown vanilla, filtros de arma, jogadores, distância, críticos, anti-sweep e opções de escudo.
-- AutoMace com seleção de mace por encantamentos, aim assist, fall detection, shield slam/drain, Spear DTap, troca de slot e opção de retorno ao slot original.
-- **Elytra Rocket Mace:** opção dentro de AutoMace que usa foguetes somente durante um glide vanilla já iniciado, com cooldown configurável, procura de foguete na hotbar e restauração imediata do slot anterior. A limitação deliberada evita spam de foguetes e não força uma troca de armadura ou rotação instantânea.
-- GUI JustUseThis em painel Linux responsivo, com escala, temas, busca, animações, reduced motion e controles adequados para mouse e touch.
-- Splash de abertura com cartão arredondado, logo TON 618 e animação de 2,5 segundos antes da revelação do painel.
-- Gradiente visual embutido no menu, branco na parte superior e preto na parte inferior, sem opção de ativação ou desativação.
-- Xbow Cart, Target ESP e outros módulos visuais/combat herdados da base, sujeitos aos requisitos e configurações de cada módulo.
+- **Lê a hotbar** para saber o modo: Sword, Axe, Mace, Crystal (crystal + obsidiana) ou Crystal + Mace.
+- **Mira sozinha**, com o estilo que você escolher.
+- **Se move:** aproxima, recua e faz strafe para fora da sua linha de visão, evitando beiradas.
+- **Sword:** ataca com o cooldown cheio, solta o sprint depois do hit (knockback para combo) e pula para critar.
+- **Axe:** quebra o escudo de quem está bloqueando.
+- **Defesa:** levanta o escudo e come gapple com pouca vida.
+- **Mace:** liga o Auto Mace quando você está caindo no alvo ou acabou de levar um hit.
+- **Crystal:** liga o Auto Crystal quando está perto e há obsidiana (ou no modo Damage).
+
+### Os 4 modos
+
+| Modo | Estilo de jogo |
+|---|---|
+| **Combo** | Cola no alvo, W-tap e strafe longo para manter o combo |
+| **Protection** | Mais distância, escudo entre os ataques, recua depois do hit |
+| **Damage** | Prioriza críticos |
+| **Auto** | Escolhe entre os três durante a luta |
+
+No **Auto**:
+
+1. Sua vida baixa (ou média e levando vários hits) → Protection.
+2. Vida do alvo baixa, ou alvo de escudo levantado → Damage.
+3. Você está apanhando, ou o alvo está correndo para cima → Combo.
+4. Alvo passivo → Damage.
+
+### Configurações
+
+Mode, Targets (só players ou players + mobs), Target Range, Aim Style, Aim Speed, Aim Smoothness, Attack Reach, Control Movement, Strafe, Use Shield, Eat Golden Apples, Break Shields With Axe, Use Mace And Crystal Modules, Show HUD.
+
+Se você apertar WASD, o movimento volta a ser seu. Ao ligar, a IA pausa Aim Assist, Trigger Bot, Target Strafe e W Tap, e religa quando é desligada.
+
+### Como testar
+
+1. Comece com um bot fraco, só de espada, no modo Combo.
+2. Suba o nível do bot e compare Combo, Protection e Auto.
+3. Depois teste os kits de mace e de crystal.
+4. O HUD mostra o modo, o kit detectado e a ação atual. Anote isso quando ela errar.
+
+## Outros módulos
+
+- **Auto Mace:** ReMace com foguete, contra-ataque quando você apanha no chão e **Crystal Safety** (com crystals por perto, só ataca caindo se a mace for de Breach).
+- **Auto Crystal:** ativação por segurar o botão ou automática, mira de câmera ou silenciosa, limite de dano próprio.
+- **Sword:** Trigger Bot, Hit Flick, Auto Crit, Shield Breaker, Sword Spacing, Target Strafe, W Tap.
+- **Estilos de mira:** Clean, Smooth, Cinematic e Flick (no Auto Mace, Aim Assist, DTap, Auto Crystal e PvP AI; os módulos KOTH têm mira própria).
+- **Aba KOTH:** módulos de combate do KOTH, com o prefixo "K ".
+
+## Menu
+
+Right Shift abre o menu (**Linux** ou **Compact**, em Click GUI). No menu de pausa há um botão no canto inferior direito. No Linux: toque liga/desliga o módulo, `>_` (ou botão direito) abre as configurações.
+
+## Onde o combate funciona
+
+Os módulos de combate novos só rodam no singleplayer/LAN, em servidor onde você é OP ou onde você é o único jogador real (os outros são NPCs). Não há bypass de anticheat.
+
+## Configs
+
+Ficam em `config/jtu`. Se você tinha uma versão anterior, renomeie a pasta antiga dentro de `config` para `jtu` para manter suas configurações.
 
 ## Build
 
-Requisitos: Java 21 e acesso à internet na primeira execução para baixar Gradle, Minecraft, mappings e Fabric.
+Java 21 e internet na primeira execução.
 
 ```bash
 ./gradlew build --no-daemon
 ```
 
-O JAR é gerado em `build/libs/justusethis-client-*.jar`. O build foi validado na base antes da adaptação e deve ser repetido após qualquer alteração.
+O JAR sai em `build/libs/`.
 
 ## Créditos e atribuição
 
@@ -38,18 +85,5 @@ Este repositório inclui código e referências distribuídos nos pacotes fornec
 - `larpaddon.net`
 - `trillium.solutions/u/sub5larp_`
 
-A referência Orchard está preservada em `Orchard-1.8.9-src.zip`. Consulte os arquivos de licença e metadados dentro dos pacotes antes de redistribuir fora deste repositório.
+Consulte os arquivos de licença e metadados dentro dos pacotes antes de redistribuir fora deste repositório.
 
-## Observações
-
-O projeto é destinado a singleplayer, bots, gravações e ambientes em que o usuário tenha autorização. Não há promessa de bypass de anticheat. Recursos que alteram a câmera ou usam equipamento seguem a máquina de estados vanilla da base para reduzir dessync, spam e comportamento teleportado.
-
-## Aba KOTH
-
-48 módulos de combate portados, listados com o prefixo "K ". Só funcionam no singleplayer.
-
-- Fora: Auto Mace, Crystal Aura, Silent Aura e Wind Pearl Launch do KOTH (dependem de código que não foi incluído). Use o Auto Mace e o Auto Crystal do JustUseThis.
-- Os desenhos no mundo (caixas e linhas) desses módulos não são renderizados.
-- O módulo Self Destruct foi removido do menu.
-- Os mixins agora são remapeados pelo Loom (`useLegacyMixinAp = false`).
-- Esta versão ainda não foi compilada nem testada no jogo.

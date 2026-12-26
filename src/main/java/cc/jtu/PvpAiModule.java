@@ -56,6 +56,7 @@ public final class PvpAiModule extends Module {
    private int tapTicks;
    private int planTicks;
    private int eatTicks;
+   private int counterTicks;
    private int lastHurt;
    private String kit = "";
    private String action = "";
@@ -95,6 +96,9 @@ public final class PvpAiModule extends Module {
       if (hurt > lastHurt) {
          hitsTaken.add(now);
          left = !left;
+         counterTicks = 30;
+      } else if (counterTicks > 0) {
+         counterTicks--;
       }
       lastHurt = hurt;
       while (!hitsTaken.isEmpty() && now - hitsTaken.peekFirst() > 3000L) hitsTaken.removeFirst();
@@ -105,7 +109,7 @@ public final class PvpAiModule extends Module {
          action = "No target";
          return;
       }
-      int sword = find(true);
+      int sword = findSword();
       int axe = Combat.findAxe();
       boolean mace = Combat.find(Items.MACE) >= 0;
       boolean crystals = Combat.find(Items.END_CRYSTAL) >= 0 && Combat.find(Items.OBSIDIAN) >= 0;
@@ -128,14 +132,20 @@ public final class PvpAiModule extends Module {
       boolean crystalPhase = !diving && crystals && distance <= 5.0 && (obsidianNear() || plan == Plan.DAMAGE);
       if (useModules.isOn()) {
          // Stays on while you stand near them so it can counter a hit.
-         module("Auto Mace", mace && (diving || mc.player.hurtTime > 0));
+         module("Auto Mace", mace && (diving || counterTicks > 0));
          module("Auto Crystal", crystalPhase);
          AutoCrystalModule.aiDriven = crystalPhase;
       }
-      aiming = !(useModules.isOn() && (diving || crystalPhase));
+      // In the air after a hit, the camera and the clicks belong to the Auto Mace counter.
+      boolean countering = useModules.isOn() && mace && counterTicks > 0 && !mc.player.isOnGround();
+      aiming = !(useModules.isOn() && (diving || crystalPhase || countering));
       if (diving) {
          action = "Mace dive";
          if (move && distance > 1.0) press(mc.options.forwardKey);
+         return;
+      }
+      if (countering) {
+         action = "Mace counter";
          return;
       }
       if (heal.isOn() && eat(distance, move)) return;
@@ -266,7 +276,7 @@ public final class PvpAiModule extends Module {
       return false;
    }
 
-   private int find(boolean sword) {
+   private int findSword() {
       for (int slot = 0; slot < 9; slot++) {
          if (mc.player.getInventory().getStack(slot).isIn(ItemTags.SWORDS)) return slot;
       }
@@ -327,6 +337,7 @@ public final class PvpAiModule extends Module {
       enabledByAi.clear();
       AutoCrystalModule.aiDriven = false;
       eatTicks = 0;
+      counterTicks = 0;
       aim.reset();
    }
 
