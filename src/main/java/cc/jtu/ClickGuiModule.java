@@ -21,7 +21,7 @@ public class ClickGuiModule extends Module {
 
    /** Opens the menu, replacing whatever screen is up (the pause menu button uses this). */
    public static void showMenu() {
-      mc.setScreen(PlatformService.isMobile() ? new ClickGuiOverlayScreen() : new ClickGuiScreen());
+      mc.setScreen(new FilesScreen());
    }
 
    public static final ChoiceSetting themeSetting;

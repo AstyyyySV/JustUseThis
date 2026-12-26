@@ -19,6 +19,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -44,6 +45,12 @@ public final class PvpAiModule extends Module {
    private final BooleanSetting breakShields = new BooleanSetting("Break Shields With Axe", true);
    private final BooleanSetting useModules = new BooleanSetting("Use Mace And Crystal Modules", true);
    private final BooleanSetting hud = new BooleanSetting("Show HUD", true);
+   private final BooleanSetting windCharges = new BooleanSetting("Use Wind Charges", true);
+   private final BooleanSetting pearls = new BooleanSetting("Use Ender Pearls", true);
+   private final DoubleSetting pearlDistance = new DoubleSetting("Pearl Distance", 10.0, 40.0, 14.0, 1.0);
+   private int windWait;
+   private int pearlWait;
+   private boolean launching;
 
    private final AimController aim = new AimController();
    private final List<Module> enabledByAi = new ArrayList<>();
@@ -72,7 +79,7 @@ public final class PvpAiModule extends Module {
    public PvpAiModule() {
       super("PvP AI", "Plays the fight for you: sword, mace and crystal.", ModuleCategory.COMBAT);
       addSettings(mode, targets, range, style, speed, smoothness, reach, movement, strafe, shield, heal, breakShields,
-            useModules, hud);
+            useModules, hud, windCharges, pearls, pearlDistance);
    }
 
    @Override
@@ -158,7 +165,17 @@ public final class PvpAiModule extends Module {
          action = "Mace counter";
          return;
       }
+      // The wind charge goes under your feet on the tick after the jump.
+      if (launching) {
+         launching = false;
+         if (Combat.useItem(Items.WIND_CHARGE, 90.0F)) action = "Wind charge jump";
+         return;
+      }
       if (heal.isOn() && eat(distance, move)) return;
+      if (windWait > 0) windWait--;
+      if (pearlWait > 0) pearlWait--;
+      if (windCharges.isOn() && mace && windLaunch(distance)) return;
+      if (pearls.isOn() && pearl(distance)) return;
       if (move) moveAround(distance);
       if (crystalPhase) {
          action = "Crystals";
@@ -349,6 +366,67 @@ public final class PvpAiModule extends Module {
       return best;
    }
 
+   /** Jumps on a wind charge to open a mace fight from the ground. */
+   private boolean windLaunch(double distance) {
+      int slot = Combat.find(Items.WIND_CHARGE);
+      if (slot < 0 || windWait > 0 || !mc.player.isOnGround() || mc.player.hurtTime > 0 || plan == Plan.PROTECTION
+            || distance < 1.5 || distance > 5.0 || cooling(slot)) return false;
+      // A roof would stop the jump and waste the charge.
+      for (int up = 2; up <= 6; up++) {
+         if (!mc.world.getBlockState(mc.player.getBlockPos().up(up)).isAir()) return false;
+      }
+      mc.player.jump();
+      launching = true;
+      windWait = 80;
+      action = "Wind charge jump";
+      return true;
+   }
+
+   /** Throws a pearl at an opponent who is far away, aiming the arc so it lands next to them. */
+   private boolean pearl(double distance) {
+      int slot = Combat.find(Items.ENDER_PEARL);
+      if (slot < 0 || pearlWait > 0 || distance < pearlDistance.getValue() || !mc.player.isOnGround()
+            || !mc.player.canSee(target) || cooling(slot)) return false;
+      Vec3d eyes = mc.player.getEyePos();
+      double dx = target.getX() - eyes.x, dz = target.getZ() - eyes.z;
+      double flat = Math.hypot(dx, dz), rise = target.getY() + 0.5 - eyes.y;
+      float pitch = pearlPitch(flat, rise);
+      if (Float.isNaN(pitch)) return false;
+      int previous = Combat.selected();
+      float oldYaw = mc.player.getYaw(), oldPitch = mc.player.getPitch();
+      mc.player.setYaw((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
+      mc.player.setPitch(pitch);
+      Combat.select(slot);
+      mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+      mc.player.swingHand(Hand.MAIN_HAND);
+      Combat.select(previous);
+      mc.player.setYaw(oldYaw);
+      mc.player.setPitch(oldPitch);
+      pearlWait = 60;
+      action = "Pearl grapple";
+      return true;
+   }
+
+   /** The flattest throw that reaches the point, or NaN when it is out of range. Pearl: 1.5 speed, 0.03 gravity. */
+   private static float pearlPitch(double flat, double rise) {
+      for (float pitch = 20.0F; pitch >= -45.0F; pitch -= 1.0F) {
+         double radians = Math.toRadians(pitch);
+         double forward = Math.cos(radians) * 1.5, up = -Math.sin(radians) * 1.5, x = 0.0, y = 0.0;
+         for (int tick = 0; tick < 100 && x < flat; tick++) {
+            x += forward;
+            y += up;
+            forward *= 0.99;
+            up = up * 0.99 - 0.03;
+         }
+         if (x >= flat && y >= rise) return pitch;
+      }
+      return Float.NaN;
+   }
+
+   private boolean cooling(int slot) {
+      return mc.player.getItemCooldownManager().isCoolingDown(mc.player.getInventory().getStack(slot));
+   }
+
    private boolean obsidianNear() {
       BlockPos feet = target.getBlockPos();
       for (BlockPos pos : BlockPos.iterate(feet.add(-3, -2, -3), feet.add(3, 0, 3))) {
@@ -419,6 +497,7 @@ public final class PvpAiModule extends Module {
       enabledByAi.clear();
       AutoCrystalModule.aiDriven = false;
       stopEating();
+      launching = false;
       counterTicks = 0;
       aim.reset();
    }

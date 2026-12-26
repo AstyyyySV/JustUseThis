@@ -12,6 +12,8 @@ A **PvP AI** joga a luta por você. Ela é uma IA **por regras**: não aprende, 
 - **Mira sozinha**, com o estilo que você escolher.
 - **Se move:** aproxima, recua e faz strafe para fora da sua linha de visão, evitando beiradas.
 - **Sword:** ataca com o cooldown cheio, solta o sprint depois do hit (knockback para combo) e pula para critar.
+- **Wind charge:** com mace na hotbar, pula em cima de uma wind charge para começar o ataque aéreo.
+- **Pearl grapple:** com o alvo longe, joga uma ender pearl calculando o arco.
 - **Axe:** quebra o escudo de quem está bloqueando.
 - **Defesa:** levanta o escudo e come quando precisa.
 - **Mace:** liga o Auto Mace quando você está caindo no alvo ou acabou de levar um hit.
@@ -40,7 +42,7 @@ A IA come da hotbar: **egap**, depois **gapple**, depois a comida que mais recup
 
 ### Configurações
 
-Mode, Targets (só players ou players + mobs), Target Range, Aim Style, Aim Speed, Aim Smoothness, Attack Reach, Control Movement, Strafe, Use Shield, Eat Food, Break Shields With Axe, Use Mace And Crystal Modules, Show HUD.
+Mode, Targets (só players ou players + mobs), Target Range, Aim Style, Aim Speed, Aim Smoothness, Attack Reach, Control Movement, Strafe, Use Shield, Eat Food, Break Shields With Axe, Use Mace And Crystal Modules, Show HUD, Use Wind Charges, Use Ender Pearls, Pearl Distance.
 
 Se você apertar WASD, o movimento volta a ser seu. Ao ligar, a IA pausa Aim Assist, Trigger Bot, Target Strafe e W Tap, e religa quando é desligada.
 
@@ -61,7 +63,12 @@ Se você apertar WASD, o movimento volta a ser seu. Ao ligar, a IA pausa Aim Ass
 
 ## Menu
 
-Right Shift abre o menu (a ClickGUI clássica do cliente). No menu de pausa há um botão no canto inferior direito.
+Right Shift abre o menu, um gerenciador de arquivos: categorias são pastas, módulos são arquivos.
+
+- Toque no arquivo para abrir as configurações; toque na chave embaixo dele para ligar ou desligar.
+- `<` `>` voltam e avançam, `List`/`Grid` troca a visualização, `Search` (ou só digitar) procura.
+- **Running** mostra o que está ligado. **Configs** e **HUD editor** ficam na barra lateral.
+- No menu de pausa há um botão no canto inferior direito.
 
 ## Onde o combate funciona
 
