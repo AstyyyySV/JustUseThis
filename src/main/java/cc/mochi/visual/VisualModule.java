@@ -3,12 +3,26 @@ package cc.mochi.visual;
 import cc.mochi.Module;
 import cc.mochi.ModuleCategory;
 import cc.mochi.Render3D;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.math.Vec3d;
 
 /** Base for the small visual modules. */
 abstract class VisualModule extends Module {
    VisualModule(String name, String description) {
       super(name, description, ModuleCategory.RENDER);
+   }
+
+   /** True for your own sword hit that can actually damage the target (not during its hurt flash). */
+   static boolean swordHit(Entity target) {
+      return mc.player != null && target instanceof LivingEntity living && living.hurtTime == 0
+            && mc.player.getMainHandStack().isIn(ItemTags.SWORDS);
+   }
+
+   static boolean critical() {
+      return !mc.player.isOnGround() && mc.player.fallDistance > 0.0 && !mc.player.isClimbing() && !mc.player.isTouchingWater()
+            && !mc.player.isSprinting() && mc.player.getAttackCooldownProgress(0.5F) > 0.9F;
    }
 
    static int argb(int alpha, int rgb) {
