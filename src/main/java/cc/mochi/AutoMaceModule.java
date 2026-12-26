@@ -73,8 +73,12 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    private final DoubleSetting maxRockets = new DoubleSetting("ReMace Max Rockets", 1.0, 6.0, 2.0, 1.0);
    private final DoubleSetting rocketDelay = new DoubleSetting("Rocket Delay (ticks)", 4.0, 40.0, 14.0, 1.0);
    private final DoubleSetting reChain = new DoubleSetting("ReMace Max Chain", 1.0, 20.0, 5.0, 1.0);
-   private final DoubleSetting reTimeout = new DoubleSetting("ReMace Timeout (s)", 2.0, 20.0, 8.0, 1.0);
+   private final DoubleSetting reTimeout = new DoubleSetting("ReMace Time Limit (s)", 3.0, 20.0, 10.0, 1.0);
 
+   private final ChoiceSetting reStyle = new ChoiceSetting("Elytra Style", "Rocket Dive", "Rocket Dive", "Free Fall");
+   private final BooleanSetting diveBoost = new BooleanSetting("Dive Rocket Boost", true);
+   private final BooleanSetting glideAssist = new BooleanSetting("Elytra Dive Assist", true);
+   private final DoubleSetting diveRange = new DoubleSetting("Dive Assist Range", 8.0, 64.0, 32.0, 1.0);
    private final CameraSpring spring = new CameraSpring();
    private final MaceLauncher launcher = new MaceLauncher();
 
@@ -102,7 +106,8 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
             aimMode, aimSpeed, smoothness, aimPoint, predict, airSteer, aimStyle, aimRising, showTarget, ringColor,
             maceChoice, densityHeight, swapBack, swapBackDelay,
             shieldMode, checkFacing, slamDelay, slamChance, drainHits,
-            reMace, reMethod, reDelay, reHeight, climbPitch, maxRockets, rocketDelay, reChain, reTimeout);
+            reMace, reMethod, reDelay, reHeight, climbPitch, maxRockets, rocketDelay, reChain, reTimeout,
+            reStyle, diveBoost, glideAssist, diveRange);
    }
 
    @Override
@@ -180,14 +185,26 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
          return;
       }
 
-      target = findTarget();
+      // While ReMace is running it stays on the same opponent, however far up it takes you.
+      target = launcher.active() && !gone(launcher.chase()) ? launcher.chase() : findTarget();
       manualHit();
-      launcher.tick(target, reDelay.intValue(), reHeight.getValue(), climbPitch.floatValue(), maxRockets.intValue(),
-            rocketDelay.intValue(), (int) (reTimeout.getValue() * 20.0));
+      glideDive();
+      launcher.tick(new MaceLauncher.Options(reDelay.intValue(), reHeight.getValue(), climbPitch.floatValue(),
+            maxRockets.intValue(), rocketDelay.intValue(), (int) (reTimeout.getValue() * 20.0), diveBoost.isOn(),
+            hitRange.getValue()));
+      if (launcher.justSwapped()) {
+         status = "Swapped, striking";
+         return;
+      }
+      if (launcher.active() && !launcher.falling()) {
+         releaseForward();
+         status = launcher.gliding() ? "Diving" : "Launching";
+         return;
+      }
       if (mc.player.isOnGround() && !launcher.active()) chain = 0;
 
       if (target == null || !canSmash()) {
-         if (!launcher.diving()) {
+         if (!launcher.falling()) {
             releaseForward();
             CombatActionCoordinator.updateState();
          }
@@ -217,7 +234,8 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
          int high = (int) DoubleRangeSetting.getUpperValue(reaction);
          neededTicks = ThreadLocalRandom.current().nextInt(low, Math.max(low, high) + 1);
       }
-      if (inRangeTicks <= neededTicks || System.currentTimeMillis() - lastHit < cooldown.getValue()) return;
+      // A dive gives only a tick or two, so it skips the reaction delay.
+      if (!launcher.falling() && inRangeTicks <= neededTicks || System.currentTimeMillis() - lastHit < cooldown.getValue()) return;
       if (ThreadLocalRandom.current().nextDouble(100.0) >= hitChance.getValue()) {
          lastHit = System.currentTimeMillis();
          return;
@@ -285,7 +303,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
 
    /** A hit you do yourself with the mace also starts ReMace. */
    private void manualHit() {
-      if (launcher.active() && !launcher.diving()) return;
+      if (launcher.active() && !launcher.falling()) return;
       if (reMace.isOn() && target != null && mc.options.attackKey.isPressed() && mc.player.getMainHandStack().isOf(Items.MACE)
             && mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() == target
             && System.currentTimeMillis() - lastHit > 500L) {
@@ -304,7 +322,30 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       int mace = pickMace();
       boolean burst = mace >= 0 && Inv.level(mc.player.getInventory().getStack(mace), Enchantments.WIND_BURST) > 0;
       releaseForward();
-      launcher.start(reMethod.getSelected(), burst);
+      launcher.start(target, reMethod.getSelected(), reStyle.getSelected(), burst);
+   }
+
+   /** Already gliding down at someone with the mace in hand: hand the swap and hit to the launcher. */
+   private void glideDive() {
+      if (!glideAssist.isOn() || launcher.active() || !mc.player.isGliding() || !mc.player.getMainHandStack().isOf(Items.MACE)
+            || mc.player.getVelocity().y > -0.5) return;
+      LivingEntity best = null;
+      double bestAngle = 30.0;
+      for (Entity entity : mc.world.getEntities()) {
+         if (!(entity instanceof LivingEntity living) || living == mc.player || !allowed(living)
+               || !Combat.valid(living, targets.getSelected(), ignoreFriends.isOn(), ignoreInvisible.isOn())
+               || Combat.reach(living) > diveRange.getValue() || !mc.player.canSee(living)) continue;
+         float[] to = Combat.rotationTo(living.getBoundingBox().getCenter());
+         double angle = Math.hypot(MathHelper.wrapDegrees(to[0] - mc.player.getYaw()), to[1] - mc.player.getPitch());
+         if (angle < bestAngle) {
+            bestAngle = angle;
+            best = living;
+         }
+      }
+      if (best != null) {
+         target = best;
+         launcher.dive(best);
+      }
    }
 
    private void hold(int slot) {
@@ -325,14 +366,14 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    }
 
    private boolean canSmash() {
-      return !mc.player.isOnGround() && !mc.player.isGliding() && !mc.player.isTouchingWater() && !mc.player.isClimbing()
+      return !mc.player.isOnGround() && !(mc.player.isGliding() && MaceLauncher.wearingElytra()) && !mc.player.isTouchingWater() && !mc.player.isClimbing()
             && !mc.player.getAbilities().flying && mc.player.getVelocity().y < 0.0
             && mc.player.fallDistance >= minFall.getValue() && pickMace() >= 0;
    }
 
    private boolean triggered() {
       // During a ReMace dive the hit always goes through.
-      if (launcher.diving()) return true;
+      if (launcher.falling()) return true;
       ItemStack hand = mc.player.getMainHandStack();
       boolean held = switch (requireWeapon.getSelected()) {
          case "Mace" -> hand.isOf(Items.MACE);
@@ -480,7 +521,8 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    }
 
    private boolean aiming() {
-      if (launcher.diving()) return true;
+      if (launcher.falling()) return true;
+      if (launcher.active()) return false;
       return !mc.player.isOnGround() && !mc.player.isGliding() && pickMace() >= 0
             && (aimRising.isOn() || mc.player.getVelocity().y < 0.0);
    }

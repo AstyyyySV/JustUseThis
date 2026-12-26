@@ -78,7 +78,8 @@ public final class ModuleManager {
             new cc.mochi.visual.MaceHudModule(), new cc.mochi.visual.HitMarkerModule(), new cc.mochi.visual.TrailModule(),
             new cc.mochi.visual.ChinaHatModule(), new cc.mochi.visual.LandingMarkerModule(), new cc.mochi.visual.TracersModule(), new cc.mochi.visual.ShockwaveModule(), new cc.mochi.visual.CrosshairModule(),
             new cc.mochi.visual.FirefliesModule(), new cc.mochi.visual.VignetteModule(), new cc.mochi.visual.SwordSlashModule(),
-            new cc.mochi.visual.HitBurstModule(), new cc.mochi.visual.ComboModule(), new cc.mochi.visual.CooldownBarModule()});
+            new cc.mochi.visual.HitBurstModule(), new cc.mochi.visual.ComboModule(), new cc.mochi.visual.CooldownBarModule(), new cc.mochi.visual.CrystalGlowModule(),
+            new cc.mochi.visual.CrystalBurstModule()});
       this.addModules(KothBridge.createModules().toArray(new Module[0]));
       Module[] moduleArray2 = new Module[]{new SprintModule(), null, null, null, null, null, null, null, null, null, null, null};
 
