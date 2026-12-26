@@ -74,7 +74,7 @@ public final class ModuleManager {
       this.addModules(adaptiveModuleArray);
       this.addModules(new Module[]{new cc.mochi.combat.WTapModule(), new cc.mochi.combat.AutoGapModule(),
             new cc.mochi.combat.WindLaunchModule(), new cc.mochi.combat.AutoWeaponModule(),
-            new cc.mochi.combat.TargetStrafeModule(), new cc.mochi.combat.BacktrackModule(), new cc.mochi.combat.DTapModule(), new KothAutoMaceModule(),
+            new cc.mochi.combat.TargetStrafeModule(), new cc.mochi.combat.BacktrackModule(), new cc.mochi.combat.DTapModule(), new cc.mochi.combat.HitFlickModule(), new KothAutoMaceModule(),
             new cc.mochi.visual.MaceHudModule(), new cc.mochi.visual.HitMarkerModule(), new cc.mochi.visual.TrailModule(),
             new cc.mochi.visual.ChinaHatModule(), new cc.mochi.visual.LandingMarkerModule(), new cc.mochi.visual.TracersModule(), new cc.mochi.visual.ShockwaveModule(), new cc.mochi.visual.CrosshairModule(),
             new cc.mochi.visual.FirefliesModule(), new cc.mochi.visual.VignetteModule(), new cc.mochi.visual.SwordSlashModule(),

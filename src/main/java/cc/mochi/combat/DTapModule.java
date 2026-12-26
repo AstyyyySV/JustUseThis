@@ -45,6 +45,7 @@ public final class DTapModule extends Module {
    private int ticks;
    private int total;
    private int slot;
+   private boolean clicked;
 
    public DTapModule() {
       super("DTap Crystal", "Sword hit, then obsidian and crystal ready in hand.", ModuleCategory.COMBAT);
@@ -58,6 +59,8 @@ public final class DTapModule extends Module {
    /** Runs before the click is sent, so the hit itself is already made with the sword. */
    @EventHandler
    private void onClick(DoAttackEvent event) {
+      // Only your own clicks start a setup, so hits made by other modules never chain into it.
+      clicked = true;
       if (!swapSword.isOn() || !Combat.ready() || Combat.find(Items.OBSIDIAN) < 0 || Combat.find(Items.END_CRYSTAL) < 0
             || !(mc.crosshairTarget instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity living)
             || !opponent(living) || mc.player.getMainHandStack().isIn(ItemTags.SWORDS)) return;
@@ -71,7 +74,9 @@ public final class DTapModule extends Module {
 
    @EventHandler
    private void onAttack(AttackEvent event) {
-      if (stage != Stage.IDLE || !Combat.ready() || !(event.getTarget() instanceof LivingEntity living)
+      boolean own = clicked;
+      clicked = false;
+      if (!own || stage != Stage.IDLE || !Combat.ready() || !(event.getTarget() instanceof LivingEntity living)
             || !opponent(living) || living.hurtTime > 0 || !mc.player.getMainHandStack().isIn(ItemTags.SWORDS)
             || Combat.find(Items.OBSIDIAN) < 0 || Combat.find(Items.END_CRYSTAL) < 0) return;
       target = living;
@@ -82,6 +87,7 @@ public final class DTapModule extends Module {
 
    @EventHandler
    private void onTick(TickEvent event) {
+      clicked = false;
       if (stage == Stage.IDLE) return;
       // Changing slot yourself cancels it, as does losing the target.
       if (!Combat.ready() || Combat.selected() != slot || ++total > 40 || !target.isAlive()) {
@@ -134,8 +140,8 @@ public final class DTapModule extends Module {
                }
                Combat.select(crystal);
                slot = crystal;
-            } else if (ticks > 4) {
-               // A few more ticks of aim leave the crosshair on the obsidian.
+            } else if (ticks > 4 && angleTo(aimPoint()) <= 2.0F || ticks > 14) {
+               // The aim has moved up to the top of the obsidian, ready for your crystal.
                stop();
             }
          }
@@ -149,9 +155,9 @@ public final class DTapModule extends Module {
       spring.aim(aimPoint(), smoothness.floatValue(), speed.floatValue(), true);
    }
 
-   /** The middle of the top face of the block under the obsidian, which is also where the obsidian's top lines up. */
+   /** The top of the block underneath while placing, then the top of the obsidian itself (not its side). */
    private Vec3d aimPoint() {
-      return new Vec3d(place.getX() + 0.5, place.getY(), place.getZ() + 0.5);
+      return new Vec3d(place.getX() + 0.5, place.getY() + (stage == Stage.CRYSTAL ? 1.0 : 0.0), place.getZ() + 0.5);
    }
 
    private float angleTo(Vec3d point) {
@@ -170,8 +176,8 @@ public final class DTapModule extends Module {
             && mc.world.getOtherEntities(null, new Box(pos)).isEmpty()
             && mc.world.getOtherEntities(null, new Box(pos.up())).isEmpty()
             && mc.player.getEyePos().distanceTo(new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5)) <= reach.getValue()
-            // The top face has to be seen from above.
-            && mc.player.getEyePos().y > pos.getY();
+            // You have to be able to see the top of the obsidian from above.
+            && mc.player.getEyePos().y > pos.getY() + 1.1;
    }
 
    /** Ground beside the target, preferring its sides (seen from you) over in front or behind. */

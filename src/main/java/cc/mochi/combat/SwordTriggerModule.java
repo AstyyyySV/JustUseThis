@@ -17,7 +17,7 @@ import net.minecraft.util.hit.EntityHitResult;
 /** Sword only: attacks what is under your crosshair with the timing you choose. */
 public final class SwordTriggerModule extends Module {
    private final ChoiceSetting targets = new ChoiceSetting("Targets", "Players", "Players", "Players + Mobs", "All");
-   private final BooleanSetting requireClick = new BooleanSetting("Require Left Click", false);
+   private final BooleanSetting requireClick = new BooleanSetting("Only While Clicking", true);
    private final DoubleSetting range = new DoubleSetting("Range", 1.5, 3.0, 3.0, 0.05);
    private final DoubleRangeSetting reaction = new DoubleRangeSetting("Reaction (ms)", 0.0, 500.0, 40.0, 90.0, 5.0);
    private final DoubleRangeSetting delay = new DoubleRangeSetting("Extra Delay (ms)", 0.0, 500.0, 0.0, 40.0, 5.0);
