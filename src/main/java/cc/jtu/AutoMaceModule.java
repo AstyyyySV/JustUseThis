@@ -81,11 +81,14 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    private final BooleanSetting diveBoost = new BooleanSetting("Dive Rocket Boost", true);
    private final BooleanSetting glideAssist = new BooleanSetting("Elytra Dive Assist", true);
    private final DoubleSetting diveRange = new DoubleSetting("Dive Assist Range", 8.0, 64.0, 32.0, 1.0);
-   private final BooleanSetting counter = new BooleanSetting("Counter When Hit", true);
+   private final BooleanSetting counter = new BooleanSetting("Counter Aim When Hit", false);
    private final BooleanSetting counterJump = new BooleanSetting("Counter Jump", true);
    private final DoubleSetting counterFall = new DoubleSetting("Counter Min Fall", 0.3, 2.0, 0.9, 0.1);
    private final BooleanSetting crystalSafety = new BooleanSetting("Crystal Safety (Breach)", true);
    private final DoubleSetting safetyHeight = new DoubleSetting("Safety Fall Height", 2.0, 30.0, 5.0, 0.5);
+   private final DoubleSetting minHeight = new DoubleSetting("Min Height Above Target", 1.0, 10.0, 3.0, 0.5);
+   /** The target this jump or fall has been high enough over; cleared on landing. */
+   private LivingEntity armed;
    private final AimController spring = new AimController();
    private LivingEntity counterTarget;
    private int counterTicks;
@@ -119,7 +122,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
             shieldMode, checkFacing, slamDelay, slamChance, drainHits,
             reMace, reMethod, reDelay, reHeight, climbPitch, maxRockets, rocketDelay, reChain, reTimeout,
             reStyle, diveBoost, glideAssist, diveRange,
-            counter, counterJump, counterFall, crystalSafety, safetyHeight);
+            counter, counterJump, counterFall, crystalSafety, safetyHeight, minHeight);
    }
 
    @Override
@@ -163,6 +166,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       chain = 0;
       counterTarget = null;
       counterTicks = 0;
+      armed = null;
       CombatActionCoordinator.updateState();
    }
 
@@ -203,6 +207,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       target = launcher.active() && !gone(launcher.chase()) ? launcher.chase() : findTarget();
       watchForHits();
       if (counterTarget != null && !launcher.active()) target = counterTarget;
+      updateArmed();
       manualHit();
       glideDive();
       launcher.tick(new MaceLauncher.Options(reDelay.intValue(), reHeight.getValue(), climbPitch.floatValue(),
@@ -226,7 +231,8 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
          }
          inRangeTicks = 0;
          if (pickMace() < 0) status = "No mace in hotbar";
-         else if (target != null) status = "Target locked, fall to smash";
+         else if (target != null) status = armed == target ? "Target locked, fall to smash"
+               : "Get " + minHeight.getValue() + " blocks above the target";
          else status = skipped != null ? skipped : "No target nearby";
          return;
       }
@@ -437,7 +443,17 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       restoreTicks = 0;
    }
 
+   /**
+    * The height is checked once per fall and then remembered: by the time the target is in reach you are
+    * already less than that above it.
+    */
+   private void updateArmed() {
+      if (mc.player.isOnGround() || armed != target) armed = null;
+      if (target != null && !mc.player.isOnGround() && mc.player.getY() - target.getY() >= minHeight.getValue()) armed = target;
+   }
+
    private boolean canSmash() {
+      if (!launcher.falling() && armed != target && !(counterTarget != null && counterTarget == target)) return false;
       return !mc.player.isOnGround() && !(mc.player.isGliding() && MaceLauncher.wearingElytra()) && !mc.player.isTouchingWater() && !mc.player.isClimbing()
             && !mc.player.getAbilities().flying && mc.player.getVelocity().y < 0.0
             && mc.player.fallDistance >= (counterTarget != null ? counterFall.getValue() : minFall.getValue()) && pickMace() >= 0;
@@ -591,8 +607,10 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    private boolean aiming() {
       if (launcher.falling()) return true;
       if (launcher.active()) return false;
-      if (counterTarget != null && pickMace() >= 0) return true;
-      return !mc.player.isOnGround() && !mc.player.isGliding() && pickMace() >= 0
+      // Never turn the camera while standing.
+      if (mc.player.isOnGround() || pickMace() < 0) return false;
+      if (counterTarget != null && counterTarget == target) return true;
+      return armed == target && !mc.player.isGliding() && pickMace() >= 0
             && (aimRising.isOn() || mc.player.getVelocity().y < 0.0);
    }
 

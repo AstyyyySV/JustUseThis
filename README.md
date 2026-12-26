@@ -48,7 +48,7 @@ Se você apertar WASD, o movimento volta a ser seu. Ao ligar, a IA pausa Aim Ass
 
 ## Outros módulos
 
-- **Auto Mace:** ReMace com foguete, contra-ataque quando você apanha no chão e **Crystal Safety** (com crystals por perto, só ataca caindo se a mace for de Breach).
+- **Auto Mace:** ReMace com foguete. Só mira depois que você fica 3 blocos acima do alvo (**Min Height Above Target**). O contra-ataque ao apanhar é opcional (**Counter Aim When Hit**, desligado). Tem **Crystal Safety** (com crystals por perto, só ataca caindo se a mace for de Breach).
 - **Auto Crystal:** ativação por segurar o botão ou automática, mira de câmera ou silenciosa, limite de dano próprio.
 - **Sword:** Trigger Bot, Hit Flick, Auto Crit, Shield Breaker, Sword Spacing, Target Strafe, W Tap.
 - **Estilos de mira:** Clean, Smooth, Cinematic e Flick (no Auto Mace, Aim Assist, DTap, Auto Crystal e PvP AI; os módulos KOTH têm mira própria).
