@@ -15,11 +15,11 @@
  "environment": "client",
  "entrypoints": {
   "client": [
-   "cc.mochi.MochiClient"
+   "cc.jtu.JtuClient"
   ]
  },
  "mixins": [
-  "mochi.mixins.json",
+  "jtu.mixins.json",
   "kothport.mixins.json"
  ],
  "depends": {

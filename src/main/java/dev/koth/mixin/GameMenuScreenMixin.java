@@ -1,6 +1,6 @@
 package dev.koth.mixin;
 
-import cc.mochi.ClickGuiModule;
+import cc.jtu.ClickGuiModule;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.Screen;

@@ -17,7 +17,7 @@ public abstract class ClientConnectionMixin {
 
     @Inject(method = "handlePacket", at = @At("HEAD"), cancellable = true)
     private static <T extends PacketListener> void kothPort$in(Packet<T> packet, PacketListener listener, CallbackInfo ci) {
-        if (Port.packetIn(packet) || cc.mochi.combat.BacktrackModule.capture(packet)) ci.cancel();
+        if (Port.packetIn(packet) || cc.jtu.combat.BacktrackModule.capture(packet)) ci.cancel();
     }
 
     /** True while a replacement packet is being sent, so it goes out as is instead of being replaced again (which recursed until StackOverflowError). */

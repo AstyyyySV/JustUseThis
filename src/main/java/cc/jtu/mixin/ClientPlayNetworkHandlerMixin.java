@@ -1,0 +1,42 @@
+package cc.jtu.mixin;
+
+import cc.jtu.RenderBackendManager;
+import cc.jtu.PlayerStatusListener;
+import cc.jtu.ModuleLookup;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin({ClientPlayNetworkHandler.class})
+public class ClientPlayNetworkHandlerMixin {
+   @Inject(
+      method = {"Lnet/minecraft/class_634;method_11148(Lnet/minecraft/class_2663;)V"},
+      at = {@At("HEAD")}
+   )
+   private void jtu$onEntityStatus(EntityStatusS2CPacket packet, CallbackInfo ci) {
+      MinecraftClient minecraftClient = MinecraftClient.getInstance();
+      if (minecraftClient.world != null) {
+         if (packet.getStatus() == 30) {
+            if (packet.getEntity(minecraftClient.world) instanceof PlayerEntity var5) {
+               for (PlayerStatusListener playerStatusListener : (java.lang.Iterable<PlayerStatusListener>)(java.lang.Iterable<?>)(ModuleLookup.computeListForClass(PlayerStatusListener.class))) {
+                  playerStatusListener.onPlayerStatus(var5);
+               }
+            }
+         }
+      }
+   }
+
+   @Inject(
+      method = {"Lnet/minecraft/class_634;method_11117(Lnet/minecraft/class_2724;)V"},
+      at = {@At("TAIL")}
+   )
+   private void jtu$onPlayerRespawn(PlayerRespawnS2CPacket packet, CallbackInfo ci) {
+      RenderBackendManager.getINSTANCE().enableBooleanState();
+   }
+}
