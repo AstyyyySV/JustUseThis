@@ -7,27 +7,32 @@ import cc.jtu.ModuleCategory;
 import cc.jtu.event.impl.player.TickEvent;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.registry.tag.ItemTags;
-import net.minecraft.util.hit.EntityHitResult;
 
-/** Jumps for you while you hold attack on someone, timed so the sword is charged on the way down. */
+/** Jumps so that the sword is full exactly on the way down, and drops sprint so the hit can be critical. */
 public final class AutoCritModule extends Module {
-   private final DoubleSetting charge = new DoubleSetting("Jump At Charge (%)", 0.0, 90.0, 40.0, 5.0);
    private final DoubleSetting reach = new DoubleSetting("Range", 2.0, 4.5, 3.4, 0.1);
    private final BooleanSetting clicking = new BooleanSetting("Only While Clicking", true);
+   private final BooleanSetting stopSprint = new BooleanSetting("Release Sprint For Crit", true);
 
    public AutoCritModule() {
       super("Auto Crit", "Jump timing for sword criticals.", ModuleCategory.COMBAT);
-      addSettings(charge, reach, clicking);
+      addSettings(reach, clicking, stopSprint);
    }
 
    @EventHandler
    private void onTick(TickEvent event) {
-      if (!Combat.ready() || !mc.player.isOnGround() || !mc.player.getMainHandStack().isIn(ItemTags.SWORDS)
-            || clicking.isOn() && !mc.options.attackKey.isPressed()
-            || !(mc.crosshairTarget instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity living)
-            || !Combat.valid(living, "Players + Mobs", true, false) || Combat.reach(living) > reach.getValue()) return;
-      float now = mc.player.getAttackCooldownProgress(0.0F) * 100.0F;
-      if (now >= charge.getValue() && now < charge.getValue() + 30.0) mc.player.jump();
+      if (!Access.allowed() || !Combat.ready() || !Combat.holdingSword()
+            || clicking.isOn() && !mc.options.attackKey.isPressed()) return;
+      LivingEntity target = Combat.lookingAt(reach.getValue(), false);
+      if (target == null || !Combat.valid(target, "Players + Mobs", true, false)) return;
+      if (shouldJump()) Move.jump();
+      if (stopSprint.isOn() && Combat.critFall() && Combat.chargeTicksLeft() < 2.0F) Move.noSprint(3);
+   }
+
+   /** A jump starts falling after about six ticks, so jump when the bar fills around then. */
+   public static boolean shouldJump() {
+      float left = Combat.chargeTicksLeft();
+      return mc.player.isOnGround() && Combat.canCrit() && left >= 3.0F && left <= 7.0F
+            && mc.world.getBlockState(mc.player.getBlockPos().up(2)).isAir();
    }
 }

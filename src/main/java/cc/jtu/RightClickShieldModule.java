@@ -34,6 +34,7 @@ public class RightClickShieldModule extends Module {
 
    @EventHandler
    public void onDisconnect(DisconnectEvent disconnectEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.updateState2(false);
    }
 
@@ -155,6 +156,7 @@ public class RightClickShieldModule extends Module {
 
    @EventHandler
    public void onWorldChange(WorldChangeEvent worldChangeEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.updateState2(false);
    }
 
@@ -306,6 +308,7 @@ public class RightClickShieldModule extends Module {
 
    @EventHandler
    public void onTick(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.updateState();
    }
 

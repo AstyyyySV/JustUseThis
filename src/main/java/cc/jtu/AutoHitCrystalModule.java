@@ -189,6 +189,7 @@ public final class AutoHitCrystalModule extends Module implements AttackInputBlo
 
    @EventHandler
    private void onKeyInput(KeyInputEvent keyInputEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       int keyCode = this.activationKeySetting.getKeyCode();
       if (keyInputEvent.action() == 1) {
          if (computeInt(keyCode) < 0) {
@@ -232,6 +233,7 @@ public final class AutoHitCrystalModule extends Module implements AttackInputBlo
 
    @EventHandler
    private void onItemUse(ItemUseEvent itemUseEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (getBooleanState2(this)) {
          if (this.testKeyBinding(MinecraftClientAccess8.getOptions(mc).useKey)) {
             itemUseEvent.cancel();
@@ -492,6 +494,7 @@ public final class AutoHitCrystalModule extends Module implements AttackInputBlo
 
    @EventHandler
    private void onWorldChange(WorldChangeEvent worldChangeEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       ActionSchedulers.updateState4(this);
       this.updateState2();
    }
@@ -647,6 +650,7 @@ public final class AutoHitCrystalModule extends Module implements AttackInputBlo
 
    @Override
    public boolean shouldBlockAttackInput() {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       if (getBooleanState2(this)) {
          if (this.testKeyBinding(MinecraftClientAccess8.getOptions(mc).attackKey)) {
             return true;
@@ -682,6 +686,7 @@ public final class AutoHitCrystalModule extends Module implements AttackInputBlo
 
    @EventHandler
    private void onMouseClick(MouseClickEvent mouseClickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (mouseClickEvent.action() == 1) {
          if (mouseClickEvent.button() == computeInt(this.activationKeySetting.getKeyCode())) {
             ThreadLocalRandom.current().nextInt(8);
@@ -941,6 +946,7 @@ public final class AutoHitCrystalModule extends Module implements AttackInputBlo
 
    @EventHandler
    private void onTick(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (!this.isWorldUnavailable()) {
          if (MinecraftClientAccess8.getInteractionManager(mc) != null) {
             if (getBooleanState5(this) && getCrystalPlacementState(this) == CrystalPlacementState.IDLE) {
@@ -1128,6 +1134,7 @@ public final class AutoHitCrystalModule extends Module implements AttackInputBlo
 
    @EventHandler
    private void onDisconnect(DisconnectEvent disconnectEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       ActionSchedulers.updateState4(this);
       this.updateState2();
    }

@@ -121,12 +121,14 @@ public final class BacktrackModule extends Module {
 
    @EventHandler
    private void onRender2D(Render2DEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       // Releasing every frame keeps the delayed movement smooth.
       if (this.target != null) release((long) delay.getValue());
    }
 
    @EventHandler
    private void onRender3D(Render3DEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       LivingEntity current = this.target;
       if (!showReal.isOn() || current == null) return;
       Entity server = real(current);
@@ -139,6 +141,7 @@ public final class BacktrackModule extends Module {
 
    @EventHandler
    private void onWorldChange(WorldChangeEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.target = null;
       this.held.clear();
    }

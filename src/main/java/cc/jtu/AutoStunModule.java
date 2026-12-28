@@ -40,6 +40,7 @@ public class AutoStunModule extends Module implements AttackInputBlocker, Attack
 
    @EventHandler
    private void onTick(TickEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (!Combat.ready() || CombatActionCoordinator.checkCondition()) {
          finish();
          return;
@@ -135,11 +136,13 @@ public class AutoStunModule extends Module implements AttackInputBlocker, Attack
 
    @Override
    public boolean shouldBlockAttackInput() {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       return isEnabled() && followTicks >= 0;
    }
 
    @Override
    public boolean shouldBlockAttackTarget(Entity entity) {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       return shouldBlockAttackInput() && entity == target;
    }
 

@@ -1,14 +1,23 @@
 package cc.jtu;
 
+import cc.jtu.combat.Access;
 import cc.jtu.combat.AimController;
+import cc.jtu.combat.AttackTimer;
+import cc.jtu.combat.AutoCritModule;
 import cc.jtu.combat.Combat;
+import cc.jtu.combat.CombatTracker;
 import cc.jtu.combat.Keys;
+import cc.jtu.combat.Move;
+import cc.jtu.combat.PearlHunter;
+import cc.jtu.combat.ShieldRoutine;
+import cc.jtu.combat.SmartShieldModule;
+import cc.jtu.combat.StrafeEngine;
+import cc.jtu.combat.TargetPicker;
+import cc.jtu.combat.WTapModule;
 import cc.jtu.event.impl.player.TickEvent;
 import cc.jtu.event.impl.render.Render2DEvent;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.option.KeyBinding;
@@ -18,9 +27,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.Hand;
-import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
@@ -29,69 +36,86 @@ import net.minecraft.util.math.Vec3d;
  * aims and attacks, and switches the mace and crystal modules on when the situation calls for them.
  */
 public final class PvpAiModule extends Module {
-   private enum Plan { COMBO, PROTECTION, DAMAGE }
+   /** What the AI has decided to do right now. */
+   private enum Stance { PRESS, TRADE, DEFEND, RETREAT, FINISH }
 
-   private final ChoiceSetting mode = new ChoiceSetting("Mode", "Auto", "Auto", "Combo", "Protection", "Damage");
+   private final ChoiceSetting mode = new ChoiceSetting("Mode", "Auto", "Auto", "Aggressive", "Balanced", "Defensive");
+   private final BooleanSetting swordStart = new BooleanSetting("Only When Holding Sword", false);
    private final ChoiceSetting targets = new ChoiceSetting("Targets", "Players", "Players", "Players + Mobs");
    private final DoubleSetting range = new DoubleSetting("Target Range", 4.0, 48.0, 24.0, 1.0);
+   private final ChoiceSetting priority = new ChoiceSetting("Target Priority", "Smart", TargetPicker.PRIORITIES);
+   private final ChoiceSetting listMode = new ChoiceSetting("Player List", "Off", "Off", "Only Listed", "Ignore Listed");
+   private final StringSetting names = new StringSetting("Listed Names (a,b)", "");
+   private final DoubleSetting switchDelay = new DoubleSetting("Target Switch Delay (ticks)", 0.0, 60.0, 15.0, 1.0);
+   private final ChoiceSetting weapon = new ChoiceSetting("Prefer Weapon", "Smart", "Smart", "Sword", "Axe");
    private final ChoiceSetting style = new ChoiceSetting("Aim Style", "Cinematic", AimController.STYLES);
-   private final DoubleSetting speed = new DoubleSetting("Aim Speed (deg/s)", 90.0, 1440.0, 600.0, 10.0);
-   private final DoubleSetting smoothness = new DoubleSetting("Aim Smoothness", 1.0, 10.0, 3.0, 0.5);
+   private final DoubleSetting speed = new DoubleSetting("Aim Speed (deg/s)", 90.0, 1440.0, 700.0, 10.0);
+   private final DoubleSetting smoothness = new DoubleSetting("Aim Smoothness", 1.0, 10.0, 2.5, 0.5);
+   private final BooleanSetting smartAim = new BooleanSetting("Smart Aim Point", true);
    private final DoubleSetting reach = new DoubleSetting("Attack Reach", 2.5, 3.0, 3.0, 0.05);
+   private final DoubleSetting cps = new DoubleSetting("CPS Limit", 1.0, 20.0, 14.0, 1.0);
    private final BooleanSetting movement = new BooleanSetting("Control Movement", true);
    private final BooleanSetting strafe = new BooleanSetting("Strafe", true);
-   private final BooleanSetting shield = new BooleanSetting("Use Shield", true);
+   private final ChoiceSetting strafeMode = new ChoiceSetting("Strafe Mode", "Adaptive", StrafeEngine.MODES);
+   private final ChoiceSetting tapMode = new ChoiceSetting("Sprint Reset", "Adaptive", "Adaptive", "W Tap", "S Tap", "Shift Tap", "Off");
+   private final BooleanSetting hitSelect = new BooleanSetting("Hit Select", true);
+   private final BooleanSetting crits = new BooleanSetting("Jump Criticals", true);
+   private final BooleanSetting comboAware = new BooleanSetting("Combo Detector", true);
+   private final ChoiceSetting shield = new ChoiceSetting("Shield Usage", "Smart", "Smart", "Always (100%)", "Sometimes (50%)", "Rare (10%)", "Never");
    private final BooleanSetting heal = new BooleanSetting("Eat Food", true);
    private final BooleanSetting breakShields = new BooleanSetting("Break Shields With Axe", true);
    private final BooleanSetting useModules = new BooleanSetting("Use Mace And Crystal Modules", true);
-   private final BooleanSetting hud = new BooleanSetting("Show HUD", true);
    private final BooleanSetting windCharges = new BooleanSetting("Use Wind Charges", true);
    private final BooleanSetting pearls = new BooleanSetting("Use Ender Pearls", true);
+   private final BooleanSetting pearlHunt = new BooleanSetting("Pearl Hunting", true);
    private final DoubleSetting pearlDistance = new DoubleSetting("Pearl Distance", 10.0, 40.0, 14.0, 1.0);
-   private int windWait;
-   private int pearlWait;
-   private boolean launching;
+   private final BooleanSetting hud = new BooleanSetting("Show HUD", true);
 
    private final AimController aim = new AimController();
+   private final StrafeEngine engine = new StrafeEngine();
+   private final StrafeEngine.Config config = new StrafeEngine.Config();
+   private final TargetPicker picker = new TargetPicker();
+   private final AttackTimer timer = new AttackTimer();
+   private final ShieldRoutine guard = new ShieldRoutine();
+   private final PearlHunter hunter = new PearlHunter();
    private final List<Module> enabledByAi = new ArrayList<>();
    private final List<Module> pausedByAi = new ArrayList<>();
-   private final ArrayDeque<Long> hitsTaken = new ArrayDeque<>();
    private final List<KeyBinding> pressed = new ArrayList<>();
 
    private LivingEntity target;
-   private Plan plan = Plan.COMBO;
+   private Stance stance = Stance.TRADE;
+   private Vec3d lookAt;
    private boolean aiming;
-   private boolean left;
-   private int strafeTicks;
-   private int tapTicks;
-   private int planTicks;
+   private boolean launching;
+   private boolean engaged;
+   private int windWait;
+   private int pearlWait;
    private int eatTicks;
    private int eatSlot = -1;
    private int eatCount;
-   private final ArrayDeque<Long> hitsDealt = new ArrayDeque<>();
-   private Plan wanted = Plan.COMBO;
-   private String reason = "";
    private int counterTicks;
+   private int retreatTicks;
    private int lastHurt;
+   private int ownSlot = -1;
    private String kit = "";
    private String action = "";
+   private String reason = "";
 
    public PvpAiModule() {
-      super("PvP AI", "Plays the fight for you: sword, mace and crystal.", ModuleCategory.COMBAT);
-      addSettings(mode, targets, range, style, speed, smoothness, reach, movement, strafe, shield, heal, breakShields,
-            useModules, hud, windCharges, pearls, pearlDistance);
+      super("PvP AI", "Reads the fight and plays it: sword, mace and crystal.", ModuleCategory.COMBAT);
+      addSettings(mode, swordStart, targets, range, priority, listMode, names, switchDelay, weapon, style, speed, smoothness,
+            smartAim, reach, cps, movement, strafe, strafeMode, tapMode, hitSelect, crits, comboAware, shield, heal,
+            breakShields, useModules, windCharges, pearls, pearlHunt, pearlDistance, hud);
    }
 
    @Override
    public void onEnable() {
       lastHurt = 0;
-      hitsTaken.clear();
-      hitsDealt.clear();
-      // These would fight the AI over the camera, the clicks and the strafe keys.
-      pause("Aim Assist");
-      pause("Trigger Bot");
-      pause("Target Strafe");
-      pause("W Tap");
+      ownSlot = -1;
+      engaged = false;
+      // These would fight the AI over the camera, the clicks and the movement keys.
+      for (String name : new String[] {"Aim Assist", "Trigger Bot", "Strafe", "W Tap", "Auto Clicker", "Auto Crit",
+            "Smart Shield", "Auto Weapon"}) pause(name);
    }
 
    @Override
@@ -103,41 +127,50 @@ public final class PvpAiModule extends Module {
 
    @EventHandler
    private void onTick(TickEvent event) {
-      if (!Combat.ready()) {
+      if (!Access.allowed() || !Combat.ready()) {
          stopAll();
          return;
       }
-      int hurt = mc.player.hurtTime;
-      long now = System.currentTimeMillis();
-      if (hurt > lastHurt) {
-         hitsTaken.add(now);
-         left = !left;
-         counterTicks = 30;
-      } else if (counterTicks > 0) {
-         counterTicks--;
+      if (swordStart.isOn()) {
+         // A slot the AI did not choose was chosen by you: it decides whether the AI keeps playing.
+         if (Combat.selected() != ownSlot) engaged = Combat.holdingSword();
+         ownSlot = Combat.selected();
+         if (!engaged) {
+            stopAll();
+            action = "Hold a sword to start";
+            return;
+         }
       }
-      lastHurt = hurt;
-      while (!hitsTaken.isEmpty() && now - hitsTaken.peekFirst() > 4000L) hitsTaken.removeFirst();
-      while (!hitsDealt.isEmpty() && now - hitsDealt.peekFirst() > 4000L) hitsDealt.removeFirst();
+      think();
+      ownSlot = Combat.selected();
+   }
 
-      target = pickTarget();
+   private void think() {
+      int hurt = mc.player.hurtTime;
+      if (hurt > lastHurt) counterTicks = 30;
+      else if (counterTicks > 0) counterTicks--;
+      lastHurt = hurt;
+      if (retreatTicks > 0) retreatTicks--;
+      if (windWait > 0) windWait--;
+      if (pearlWait > 0) pearlWait--;
+
+      picker.list(listMode.getSelected(), names.getValue3());
+      target = picker.pick(targets.getSelected(), range.getValue(), priority.getSelected(), (int) switchDelay.getValue());
+      release();
+      lookAt = null;
       if (target == null) {
          stopAll();
          action = "No target";
          return;
       }
-      int sword = findSword();
+      int sword = Combat.findSword();
       int axe = Combat.findAxe();
       boolean mace = Combat.find(Items.MACE) >= 0;
       boolean crystals = Combat.find(Items.END_CRYSTAL) >= 0 && Combat.find(Items.OBSIDIAN) >= 0;
       kit = crystals ? mace ? "Crystal + Mace" : "Crystal" : mace ? "Mace" : sword >= 0 ? "Sword" : axe >= 0 ? "Axe" : "Fists";
-      if (planTicks-- <= 0) {
-         updatePlan();
-         planTicks = 8;
-      }
+      decide();
 
       double distance = Combat.reach(target);
-      release();
       boolean userMoving = Keys.held(mc.options.forwardKey) || Keys.held(mc.options.backKey)
             || Keys.held(mc.options.leftKey) || Keys.held(mc.options.rightKey);
       boolean move = movement.isOn() && !userMoving;
@@ -146,7 +179,7 @@ public final class PvpAiModule extends Module {
       boolean diving = mace && !mc.player.isOnGround() && !mc.player.isGliding()
             && (mc.player.fallDistance > 2.0 || mc.player.getY() - target.getY() > 3.0);
       // Crystal phase: close enough, with obsidian down or room to put it.
-      boolean crystalPhase = !diving && crystals && distance <= 5.0 && (obsidianNear() || plan == Plan.DAMAGE);
+      boolean crystalPhase = !diving && crystals && distance <= 5.0 && (obsidianNear() || stance == Stance.FINISH);
       if (useModules.isOn()) {
          // Stays on while you stand near them so it can counter a hit.
          module("Auto Mace", mace && (diving || counterTicks > 0));
@@ -171,11 +204,13 @@ public final class PvpAiModule extends Module {
          if (Combat.useItem(Items.WIND_CHARGE, 90.0F)) action = "Wind charge jump";
          return;
       }
-      if (heal.isOn() && eat(distance, move)) return;
-      if (windWait > 0) windWait--;
-      if (pearlWait > 0) pearlWait--;
+      if (heal.isOn() && eat(distance, move)) {
+         guard.reset();
+         return;
+      }
       if (windCharges.isOn() && mace && windLaunch(distance)) return;
-      if (pearls.isOn() && pearl(distance)) return;
+      if (pearlHunt.isOn() && hunt(move)) return;
+      if (pearls.isOn() && stance != Stance.RETREAT && pearl(target.getEntityPos(), distance)) return;
       if (move) moveAround(distance);
       if (crystalPhase) {
          action = "Crystals";
@@ -184,117 +219,123 @@ public final class PvpAiModule extends Module {
       fight(distance, sword, axe);
    }
 
-   /** A fixed mode is used at once. Auto only switches after seeing the same answer twice, so it does not flicker. */
-   private void updatePlan() {
-      switch (mode.getSelected()) {
-         case "Combo" -> plan = Plan.COMBO;
-         case "Protection" -> plan = Plan.PROTECTION;
-         case "Damage" -> plan = Plan.DAMAGE;
-         default -> {
-            Plan next = choosePlan();
-            float mine = mc.player.getHealth() + mc.player.getAbsorptionAmount();
-            if (next == wanted || next == Plan.PROTECTION && mine <= 7.0F) plan = next;
-            wanted = next;
-            return;
-         }
-      }
-      reason = "";
-   }
-
-   private Plan choosePlan() {
+   /** Cheap enough to run every tick, so the answer to a hit comes on the next one. */
+   private void decide() {
       float mine = mc.player.getHealth() + mc.player.getAbsorptionAmount();
       float theirs = target.getHealth() + target.getAbsorptionAmount();
-      int taken = hitsTaken.size(), dealt = hitsDealt.size();
-      // One or two hits from the end: finish them.
-      if (theirs <= 6.0F && mine >= theirs - 2.0F) return why(Plan.DAMAGE, "finishing");
-      if (mine <= 8.0F && theirs > mine) return why(Plan.PROTECTION, "low health");
-      if (taken >= dealt + 3 && mine + 4.0F < theirs) return why(Plan.PROTECTION, "losing the trade");
-      if (taken >= 1) return why(Plan.COMBO, "they are hitting");
-      if (dealt >= 2) return why(Plan.COMBO, "keeping the combo");
-      if (target.isBlocking()) return why(Plan.COMBO, "they are blocking");
-      // Nobody has hit you for a while and they are barely moving: crits are free.
-      double speed = Math.hypot(target.getX() - target.lastX, target.getZ() - target.lastZ);
-      if (speed < 0.08 && Combat.reach(target) < 4.0) return why(Plan.DAMAGE, "passive target");
-      return why(Plan.COMBO, "pressing");
+      int against = comboAware.isOn() ? CombatTracker.comboTaken() : 0;
+      int ours = comboAware.isOn() ? CombatTracker.combo() : 0;
+      String profile = mode.getSelected();
+      // How low you have to be before the profile backs off.
+      float fear = profile.equals("Aggressive") ? 5.0F : profile.equals("Defensive") ? 12.0F : 8.0F;
+      // Being comboed: break it by getting out of reach, then come back.
+      if (against >= (profile.equals("Aggressive") ? 4 : 3) && retreatTicks == 0 && CombatTracker.sinceHurt() < 2) retreatTicks = 12;
+
+      if (theirs <= 6.0F && mine >= theirs - 3.0F) set(Stance.FINISH, "finishing");
+      else if (mine <= fear && theirs > mine) set(Stance.RETREAT, "low health");
+      else if (retreatTicks > 0) set(Stance.RETREAT, "resetting the combo");
+      else if (ours >= 2) set(Stance.PRESS, "keeping the combo");
+      else if (profile.equals("Aggressive")) set(Stance.PRESS, "pressing");
+      else if (profile.equals("Defensive")) set(Stance.DEFEND, "guarding");
+      else if (profile.equals("Auto") && against >= 2) set(Stance.DEFEND, "they are comboing");
+      else if (profile.equals("Auto") && mine > theirs + 4.0F) set(Stance.PRESS, "ahead on health");
+      else set(Stance.TRADE, "trading");
    }
 
-   private Plan why(Plan choice, String text) {
-      reason = text;
-      return choice;
+   private void set(Stance next, String why) {
+      stance = next;
+      reason = why;
+   }
+
+   private void moveAround(double distance) {
+      if (mc.player.horizontalCollision && mc.player.isOnGround()) Move.jump();
+      // Far away: run straight in.
+      if (distance > 4.5 && stance != Stance.RETREAT) {
+         press(mc.options.forwardKey);
+         press(mc.options.sprintKey);
+         engine.reset();
+         return;
+      }
+      config.mode = stance == Stance.RETREAT ? "Backwards" : stance == Stance.PRESS && strafeMode.equals("Adaptive")
+            ? "Target-Based" : strafeMode.getSelected();
+      config.min = switch (stance) {
+         case PRESS, FINISH -> 2.0;
+         case TRADE -> 2.4;
+         case DEFEND -> 2.8;
+         case RETREAT -> 3.8;
+      };
+      config.max = config.min + (stance == Stance.RETREAT ? 1.0 : 0.6);
+      config.strength = strafe.isOn() ? 1.0 : 0.0;
+      config.smooth = 2.5;
+      config.predict = 3;
+      config.sprint = true;
+      engine.tick(target, config);
    }
 
    private void fight(double distance, int sword, int axe) {
       boolean axeNow = breakShields.isOn() && axe >= 0 && target.isBlocking() && Combat.shieldFacesUs(target);
-      int slot = axeNow ? axe : sword >= 0 ? sword : axe;
+      int preferred = weapon.equals("Axe") && axe >= 0 ? axe : sword >= 0 ? sword : axe;
+      int slot = axeNow ? axe : preferred;
       if (slot >= 0 && distance < 5.0) Combat.select(slot);
-      float charge = mc.player.getAttackCooldownProgress(0.5F);
-      if (shield.isOn() && plan == Plan.PROTECTION && charge < 0.75F && distance < 3.8 && !axeNow
-            && mc.player.getOffHandStack().isOf(Items.SHIELD)) {
+
+      double usage = SmartShieldModule.percent(shield.getSelected(), 50.0, target);
+      if (stance == Stance.DEFEND) usage = Math.min(100.0, usage * 1.4);
+      if (stance == Stance.PRESS) usage *= 0.5;
+      if (axeNow || usage <= 0.0) guard.reset();
+      else guard.tick(target, usage, 20, stance == Stance.DEFEND ? 40 : 28);
+      if (guard.busy()) {
+         action = guard.blocking() ? "Shield up" : "Jump critical";
+         return;
+      }
+      // Backing off with a shield: keep it up while they are in reach and our sword is empty.
+      if (stance == Stance.RETREAT && distance < 4.0 && mc.player.getOffHandStack().isOf(Items.SHIELD)
+            && !shield.equals("Never") && mc.player.getAttackCooldownProgress(0.5F) < 0.8F) {
          press(mc.options.useKey);
          action = "Blocking";
          return;
       }
-      action = distance > reach.getValue() ? "Closing in" : "Trading";
-      boolean falling = !mc.player.isOnGround() && mc.player.getVelocity().y < 0.0 && mc.player.fallDistance > 0.0
-            && !mc.player.isTouchingWater() && !mc.player.isClimbing();
-      // Jump early enough that the sword is charged on the way down.
-      if (plan == Plan.DAMAGE && movement.isOn() && mc.player.isOnGround() && distance < 3.6 && charge > 0.35F && charge < 0.8F) {
-         mc.player.jump();
-      }
-      if (distance > reach.getValue() || !(mc.crosshairTarget instanceof EntityHitResult hit) || hit.getEntity() != target) return;
+      action = distance > reach.getValue() ? "Closing in" : stance == Stance.PRESS ? "Comboing" : "Trading";
+
+      boolean critPlay = crits.isOn() && movement.isOn()
+            && (stance == Stance.FINISH || stance == Stance.TRADE || stance == Stance.DEFEND && CombatTracker.sinceHurt() > 20);
+      if (critPlay && distance < 3.4 && AutoCritModule.shouldJump()) Move.jump();
+      boolean rising = !mc.player.isOnGround() && mc.player.getVelocity().y > 0.0 && Combat.canCrit();
+      if (distance > reach.getValue() || Combat.lookingAt(reach.getValue(), false) != target) return;
       if (!axeNow) {
-         if (charge < 0.95F) return;
-         // Going up, wait for the fall: that hit is a critical.
-         if (plan == Plan.DAMAGE && !mc.player.isOnGround() && !falling) return;
+         if (!timer.ready(target, 0.0, 0.0) || mc.player.getAttackCooldownProgress(0.5F) < 0.93F) return;
+         if (critPlay && rising) return;
+         if (Combat.critFall() && mc.player.isSprinting()) {
+            Move.noSprint(3);
+            return;
+         }
+         // Wait out their invulnerability frames, and hit back while being hit to take less knockback.
+         if (hitSelect.isOn() && target.hurtTime > 1 && mc.player.hurtTime == 0) return;
       }
-      Combat.attack(target);
-      hitsDealt.add(System.currentTimeMillis());
-      action = axeNow ? "Breaking shield" : falling && !mc.player.isSprinting() ? "Critical" : "Hit";
-      // Let go of sprint right after the hit, so the next one knocks back again.
-      tapTicks = plan == Plan.PROTECTION ? 4 : 1 + ThreadLocalRandom.current().nextInt(2);
+      boolean critical = Combat.critFall();
+      if (!Combat.attack(target)) return;
+      timer.hit(cps.getValue(), 0.0);
+      action = axeNow ? "Breaking shield" : critical ? "Critical" : "Hit";
+      if (!tapMode.equals("Off") && movement.isOn() && !critical) {
+         WTapModule.tap(stance == Stance.RETREAT ? "S Tap" : tapMode.getSelected(), target, 2, 10);
+      }
    }
 
-   private void moveAround(double distance) {
-      // Protection steps in only when the sword is ready, then steps back out.
-      boolean ready = mc.player.getAttackCooldownProgress(0.5F) >= 0.9F;
-      double ideal = plan == Plan.PROTECTION ? ready ? 2.7 : 3.6 : plan == Plan.COMBO ? 2.7 : 2.4;
-      boolean falling = !mc.player.isOnGround() && mc.player.getVelocity().y < 0.1;
-      if (tapTicks > 0) {
-         tapTicks--;
-         if (plan == Plan.PROTECTION) press(mc.options.backKey);
-      } else if (plan == Plan.DAMAGE && falling && distance < 3.5) {
-         // A sprinting hit cannot be a critical, so drift down without forward.
-         mc.player.setSprinting(false);
-      } else if (distance > ideal) {
+   /** Goes to where their pearl will land, throwing one of yours when it is far. */
+   private boolean hunt(boolean move) {
+      Vec3d landing = hunter.landing(target);
+      if (landing == null) return false;
+      double distance = mc.player.getEntityPos().distanceTo(landing);
+      if (distance < 4.0) return false;
+      lookAt = landing.add(0.0, 1.0, 0.0);
+      aiming = true;
+      action = "Pearl hunting";
+      if (pearls.isOn() && pearl(landing, distance)) return true;
+      if (move) {
          press(mc.options.forwardKey);
          press(mc.options.sprintKey);
-      } else if (distance < ideal - 0.8) {
-         press(mc.options.backKey);
+         if (mc.player.horizontalCollision && mc.player.isOnGround()) Move.jump();
       }
-      if (strafe.isOn() && distance < 5.0) {
-         if (--strafeTicks <= 0) {
-            left = awayFromTheirView();
-            strafeTicks = 7 + ThreadLocalRandom.current().nextInt(plan == Plan.COMBO ? 10 : 7);
-         }
-         if (mc.player.horizontalCollision || edge(left)) left = !left;
-         if (!edge(left)) press(left ? mc.options.leftKey : mc.options.rightKey);
-      }
-      if (mc.player.horizontalCollision && mc.player.isOnGround()) mc.player.jump();
-   }
-
-   private boolean awayFromTheirView() {
-      var look = target.getRotationVector();
-      double yaw = Math.toRadians(mc.player.getYaw());
-      double towardsLeft = look.x * Math.cos(yaw) + look.z * Math.sin(yaw);
-      return Math.abs(towardsLeft) < 0.1 ? ThreadLocalRandom.current().nextBoolean() : towardsLeft < 0.0;
-   }
-
-   private boolean edge(boolean toLeft) {
-      if (!mc.player.isOnGround()) return false;
-      double yaw = Math.toRadians(mc.player.getYaw()), side = toLeft ? 0.9 : -0.9;
-      BlockPos pos = BlockPos.ofFloored(mc.player.getX() + Math.cos(yaw) * side, mc.player.getY() - 0.5,
-            mc.player.getZ() + Math.sin(yaw) * side);
-      return mc.world.isAir(pos) && mc.world.isAir(pos.down()) && mc.world.isAir(pos.down(2));
+      return true;
    }
 
    /** Eats the best food in the hotbar when it is worth it. Returns true while eating. */
@@ -369,7 +410,7 @@ public final class PvpAiModule extends Module {
    /** Jumps on a wind charge to open a mace fight from the ground. */
    private boolean windLaunch(double distance) {
       int slot = Combat.find(Items.WIND_CHARGE);
-      if (slot < 0 || windWait > 0 || !mc.player.isOnGround() || mc.player.hurtTime > 0 || plan == Plan.PROTECTION
+      if (slot < 0 || windWait > 0 || !mc.player.isOnGround() || mc.player.hurtTime > 0 || stance == Stance.RETREAT
             || distance < 1.5 || distance > 5.0 || cooling(slot)) return false;
       // A roof would stop the jump and waste the charge.
       for (int up = 2; up <= 6; up++) {
@@ -382,15 +423,13 @@ public final class PvpAiModule extends Module {
       return true;
    }
 
-   /** Throws a pearl at an opponent who is far away, aiming the arc so it lands next to them. */
-   private boolean pearl(double distance) {
+   /** Throws a pearl at a point that is far away, aiming the arc so it lands there. */
+   private boolean pearl(Vec3d spot, double distance) {
       int slot = Combat.find(Items.ENDER_PEARL);
-      if (slot < 0 || pearlWait > 0 || distance < pearlDistance.getValue() || !mc.player.isOnGround()
-            || !mc.player.canSee(target) || cooling(slot)) return false;
+      if (slot < 0 || pearlWait > 0 || distance < pearlDistance.getValue() || !mc.player.isOnGround() || cooling(slot)) return false;
       Vec3d eyes = mc.player.getEyePos();
-      double dx = target.getX() - eyes.x, dz = target.getZ() - eyes.z;
-      double flat = Math.hypot(dx, dz), rise = target.getY() + 0.5 - eyes.y;
-      float pitch = pearlPitch(flat, rise);
+      double dx = spot.x - eyes.x, dz = spot.z - eyes.z;
+      float pitch = pearlPitch(Math.hypot(dx, dz), spot.y + 0.5 - eyes.y);
       if (Float.isNaN(pitch)) return false;
       int previous = Combat.selected();
       float oldYaw = mc.player.getYaw(), oldPitch = mc.player.getPitch();
@@ -435,49 +474,33 @@ public final class PvpAiModule extends Module {
       return false;
    }
 
-   private int findSword() {
-      for (int slot = 0; slot < 9; slot++) {
-         if (mc.player.getInventory().getStack(slot).isIn(ItemTags.SWORDS)) return slot;
-      }
-      return -1;
-   }
-
-   private LivingEntity pickTarget() {
-      if (target != null && mc.world.getEntityById(target.getId()) == target && fits(target)) return target;
-      LivingEntity best = null;
-      for (var entity : mc.world.getEntities()) {
-         if (entity instanceof LivingEntity living && fits(living)
-               && (best == null || mc.player.distanceTo(living) < mc.player.distanceTo(best))) best = living;
-      }
-      return best;
-   }
-
-   private boolean fits(LivingEntity living) {
-      return Combat.valid(living, targets.getSelected(), true, false) && mc.player.distanceTo(living) <= range.getValue();
-   }
-
    @EventHandler
    private void onFrame(Render2DEvent event) {
-      if (mc.player == null || mc.currentScreen != null || target == null || !target.isAlive()) {
+      if (!Access.allowed() || mc.player == null || mc.currentScreen != null || target == null || !target.isAlive()) {
          aim.reset();
          return;
       }
       if (aiming) {
-         Vec3d point = target.getLerpedPos(mc.getRenderTickCounter().getTickProgress(true)).add(0.0, target.getHeight() * 0.65, 0.0);
+         Vec3d point = lookAt;
+         if (point == null) {
+            // Head while falling for a critical, chest on the ground, lower when they crouch.
+            double part = !smartAim.isOn() ? 0.65 : target.isSneaking() ? 0.5 : Combat.critFall() ? 0.85 : 0.65;
+            point = target.getLerpedPos(mc.getRenderTickCounter().getTickProgress(true)).add(0.0, target.getHeight() * part, 0.0);
+         }
          aim.aim(point, style.getSelected(), speed.floatValue(), smoothness.floatValue(), true);
       } else {
          aim.reset();
       }
       if (hud.isOn() && !mc.options.hudHidden) {
-         String title = "PvP AI  " + (mode.equals("Auto") ? "Auto: " : "") + plan.name().charAt(0)
-               + plan.name().substring(1).toLowerCase(java.util.Locale.ROOT) + (reason.isEmpty() ? "" : " (" + reason + ")");
+         String title = "PvP AI  " + mode.getSelected() + ": " + stance.name().charAt(0)
+               + stance.name().substring(1).toLowerCase(java.util.Locale.ROOT) + (reason.isEmpty() ? "" : " (" + reason + ")");
          String detail = kit + "  -  " + action;
          int width = Math.max(mc.textRenderer.getWidth(title), mc.textRenderer.getWidth(detail)) + 10;
          var context = event.getContext();
-         context.fill(4, 40, 4 + width, 64, 0xC00E0F17);
-         context.fill(4, 40, 6, 64, 0xFF8B6CFF);
-         context.drawText(mc.textRenderer, title, 10, 43, 0xFFF2F3FA, true);
-         context.drawText(mc.textRenderer, detail, 10, 53, 0xFF9A9FB5, false);
+         context.fill(4, 40, 4 + width, 64, 0xC0101014);
+         context.fill(4, 40, 6, 64, 0xFFF2F2F5);
+         context.drawText(mc.textRenderer, title, 10, 43, 0xFFF2F2F5, true);
+         context.drawText(mc.textRenderer, detail, 10, 53, 0xFF9A9AA5, false);
       }
    }
 
@@ -498,7 +521,12 @@ public final class PvpAiModule extends Module {
       AutoCrystalModule.aiDriven = false;
       stopEating();
       launching = false;
-      counterTicks = 0;
+      counterTicks = retreatTicks = 0;
+      target = null;
+      guard.reset();
+      engine.reset();
+      timer.reset();
+      Move.clear();
       aim.reset();
    }
 

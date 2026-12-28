@@ -314,6 +314,7 @@ public final class XbowCartModule extends Module {
 
    @EventHandler
    private void onDisconnect(DisconnectEvent disconnectEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.updateState5(true);
 
       setCurrentTick222(this, (-9223372036854775808L));
@@ -335,6 +336,7 @@ public final class XbowCartModule extends Module {
       priority = -100
    )
    private void onTick(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (HotbarSelectionManager.getBooleanState32()) {
          HotbarSelectionManager.updateState2();
       }
@@ -513,6 +515,7 @@ public final class XbowCartModule extends Module {
 
    @EventHandler
    private void onWorldChange(WorldChangeEvent worldChangeEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.updateState5(true);
 
       setCurrentTick222(this, (-9223372036854775808L));
@@ -545,6 +548,7 @@ public final class XbowCartModule extends Module {
 
    @EventHandler
    private void onTickEnd(TickEndEvent tickEndEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (this.checkCondition8() && this.checkCondition10()) {
          int intState22 = this.computeInt();
          if (!(intState22 < 0)) {
@@ -1130,6 +1134,7 @@ public final class XbowCartModule extends Module {
 
    @EventHandler
    private void onAfterMovement(MovementSendEvent.After after) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.currentTick222 = this.getCurrentTick22();
       setYaw2(this, after.yaw());
       setPitch2(this, after.pitch());
@@ -1343,6 +1348,7 @@ public final class XbowCartModule extends Module {
 
    @EventHandler
    private void onBeforeMovement(MovementSendEvent.Before before) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       long currentTick22 = this.getCurrentTick22();
       if (this.checkCondition8()) {
          if (this.checkCondition10()) {

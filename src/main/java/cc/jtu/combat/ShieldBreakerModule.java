@@ -36,6 +36,7 @@ public final class ShieldBreakerModule extends Module {
 
    @EventHandler
    private void onTick(TickEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (previous >= 0 && --ticks <= 0) restore();
    }
 

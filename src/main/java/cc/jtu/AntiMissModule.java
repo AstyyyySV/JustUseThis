@@ -42,6 +42,7 @@ public final class AntiMissModule extends Module {
 
    @EventHandler
    private void onAttackEvent(AttackEvent attackEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (this.isWorldUnavailable()) {
          ThreadLocalRandom.current().nextInt(7);
       } else if (!checkCondition()) {

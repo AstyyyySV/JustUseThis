@@ -73,6 +73,7 @@ public class BreachSwapModule extends Module implements AttackInputBlocker, Atta
 
    @EventHandler
    private void onTickEvent(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if ((MinecraftClientAccess13.getPlayer(mc) != null)) {
          if (CombatActionCoordinator.checkCondition()) {
             this.updateState2();
@@ -169,6 +170,7 @@ public class BreachSwapModule extends Module implements AttackInputBlocker, Atta
 
    @Override
    public boolean shouldBlockAttackTarget(Entity entity) {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       if (CombatActionCoordinator.checkCondition()) {
          return false;
       } else {
@@ -276,6 +278,7 @@ public class BreachSwapModule extends Module implements AttackInputBlocker, Atta
 
    @Override
    public boolean shouldBlockAttackInput() {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       if (CombatActionCoordinator.checkCondition()) {
          return false;
       } else if (MinecraftClientAccess13.getBooleanState()) {

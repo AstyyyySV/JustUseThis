@@ -19,6 +19,7 @@ public final class CrystalOptimizerModule extends Module {
 
    @EventHandler
    private void onAttackEvent(DoAttackEvent doAttackEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (this.isWorldUnavailable()) {
       } else if (CrystalRemovalAccess.getCrosshairTarget(mc) != null) {
          if (mc.crosshairTarget.getType() != Type.ENTITY) {

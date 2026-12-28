@@ -57,6 +57,7 @@ public class AutoCrystalModule extends Module {
 
    @EventHandler
    private void onTick(TickEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (placeWait > 0) placeWait--;
       if (breakWait > 0) breakWait--;
       LivingEntity target = Combat.ready() && !mc.player.isUsingItem()
@@ -121,6 +122,7 @@ public class AutoCrystalModule extends Module {
 
    @EventHandler
    private void onFrame(Render2DEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (look == null || mc.player == null || mc.currentScreen != null) {
          aim.reset();
          return;

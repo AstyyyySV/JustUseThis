@@ -337,6 +337,7 @@ public class AutoWebModule extends Module implements PlayerStatusListener {
 
    @EventHandler
    private void onWorldChange(WorldChangeEvent worldChangeEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if ((worldChangeEvent.getWorld() != mc.world)) {
          ThreadLocalRandom.current().nextInt(5);
          if (getWebRotationState(this) == WebRotationState.ROTATING) {
@@ -533,6 +534,7 @@ public class AutoWebModule extends Module implements PlayerStatusListener {
 
    @EventHandler
    private void onAttack(AttackEvent attackEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (this.isEnabled()) {
          if (this.equals()) {
             Entity entity22 = attackEvent.getTarget();
@@ -651,6 +653,7 @@ public class AutoWebModule extends Module implements PlayerStatusListener {
 
    @Override
    public void onPlayerStatus(PlayerEntity entity3) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (this.isEnabled()) {
          if (this.equals()) {
             if (this.stunWebSetting.isOn()) {
@@ -848,6 +851,7 @@ public class AutoWebModule extends Module implements PlayerStatusListener {
 
    @EventHandler
    private void onTickEvent(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       long longState52 = getLongState5(this);
 
       this.longState5 = longState52 + (1L);

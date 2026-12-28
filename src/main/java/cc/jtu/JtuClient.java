@@ -91,6 +91,7 @@ public final class JtuClient implements ClientModInitializer {
       this.JtuEventBus.subscribe(this.mouseModuleHandler);
       this.JtuEventBus.subscribe(this.notificationManager);
       this.JtuEventBus.subscribe(SimulatedClicks.get());
+      this.JtuEventBus.subscribe(cc.jtu.combat.CombatTracker.INSTANCE);
       this.JtuEventBus.subscribe(EntityDamageTracker.getINSTANCE());
       this.JtuEventBus.subscribe(ActionSchedulers.getINSTANCE());
       this.JtuEventBus.subscribe(CombatTickBudget.getINSTANCE42());

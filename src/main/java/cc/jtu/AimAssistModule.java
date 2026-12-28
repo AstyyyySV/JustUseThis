@@ -84,6 +84,7 @@ public class AimAssistModule extends Module {
 
    @EventHandler
    private void onFrame(Render2DEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (mc.player == null || mc.currentScreen != null || target == null || !target.isAlive()) {
          aim.reset();
          return;

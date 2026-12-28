@@ -23,6 +23,7 @@ public class TotemHitModule extends Module {
 
    @EventHandler
    public void onTick(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (!(this.isWorldUnavailable())) {
          if (this.booleanState) {
             if ((double)(System.currentTimeMillis() - this.timestampMillis) >= this.switchDelaySetting.getValue()) {

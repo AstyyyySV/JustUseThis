@@ -367,6 +367,7 @@ public abstract class AnchorModule extends Module {
 
    @EventHandler
    private void onWorldChange(WorldChangeEvent worldChangeEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       ThreadLocalRandom.current().nextInt(9);
 
       if (worldChangeEvent.getWorld() != mc.world) {
@@ -825,6 +826,7 @@ public abstract class AnchorModule extends Module {
 
    @EventHandler
    private void onTickEvent(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (getIntState(this) > 0) {
          this.intState--;
       }

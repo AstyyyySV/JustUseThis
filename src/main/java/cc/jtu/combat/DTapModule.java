@@ -60,6 +60,7 @@ public final class DTapModule extends Module {
    /** Runs before the click is sent, so the hit itself is already made with the sword. */
    @EventHandler
    private void onClick(DoAttackEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       // Only your own clicks start a setup, so hits made by other modules never chain into it.
       clicked = true;
       if (!swapSword.isOn() || !Combat.ready() || Combat.find(Items.OBSIDIAN) < 0 || Combat.find(Items.END_CRYSTAL) < 0
@@ -75,6 +76,7 @@ public final class DTapModule extends Module {
 
    @EventHandler
    private void onAttack(AttackEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       boolean own = clicked;
       clicked = false;
       if (!own || stage != Stage.IDLE || !Combat.ready() || !(event.getTarget() instanceof LivingEntity living)
@@ -88,6 +90,7 @@ public final class DTapModule extends Module {
 
    @EventHandler
    private void onTick(TickEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       clicked = false;
       if (stage == Stage.IDLE) return;
       // Changing slot yourself cancels it, as does losing the target.
@@ -152,6 +155,7 @@ public final class DTapModule extends Module {
 
    @EventHandler
    private void onFrame(Render2DEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (stage != Stage.AIM && stage != Stage.CRYSTAL || mc.player == null || mc.currentScreen != null) return;
       spring.aim(aimPoint(), style.getSelected(), speed.floatValue(), smoothness.floatValue(), true);
    }

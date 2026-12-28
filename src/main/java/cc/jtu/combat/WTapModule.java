@@ -2,74 +2,57 @@ package cc.jtu.combat;
 
 import cc.jtu.BooleanSetting;
 import cc.jtu.ChoiceSetting;
-import cc.jtu.DoubleRangeSetting;
 import cc.jtu.DoubleSetting;
 import cc.jtu.Module;
 import cc.jtu.ModuleCategory;
 import cc.jtu.event.impl.player.AttackEvent;
-import cc.jtu.event.impl.player.TickEvent;
 import java.util.concurrent.ThreadLocalRandom;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.registry.tag.ItemTags;
 
-/** Resets your sprint after each hit (yours or the Trigger Bot's) so the next one knocks back again. */
+/** Resets sprint after each hit with W tap, S tap or shift tap, or picks one for the situation. */
 public final class WTapModule extends Module {
-   private final ChoiceSetting mode = new ChoiceSetting("Mode", "W Tap", "W Tap", "S Tap");
+   public static final String[] MODES = {"Adaptive", "W Tap", "S Tap", "Shift Tap"};
+
+   private final ChoiceSetting mode = new ChoiceSetting("Mode", "Adaptive", MODES);
    private final BooleanSetting swordOnly = new BooleanSetting("Sword Only", true);
-   private final DoubleRangeSetting delay = new DoubleRangeSetting("Delay (ticks)", 0.0, 6.0, 0.0, 1.0, 1.0);
-   private final DoubleRangeSetting length = new DoubleRangeSetting("Release (ticks)", 1.0, 8.0, 1.0, 3.0, 1.0);
+   private final DoubleSetting length = new DoubleSetting("Release (ticks)", 1.0, 6.0, 2.0, 1.0);
+   private final DoubleSetting sneak = new DoubleSetting("Shift Hold (ms)", 100.0, 800.0, 500.0, 50.0);
    private final DoubleSetting chance = new DoubleSetting("Chance (%)", 0.0, 100.0, 100.0, 1.0);
-   private int ticks = -1;
-   private int start;
-   private int end;
-   private boolean changed;
 
    public WTapModule() {
-      super("W Tap", "Sprint reset after each hit.", ModuleCategory.COMBAT);
-      addSettings(mode, swordOnly, delay, length, chance);
+      super("W Tap", "Adaptive sprint reset: W, S or shift tap.", ModuleCategory.COMBAT);
+      addSettings(mode, swordOnly, length, sneak, chance);
    }
 
    @EventHandler
    private void onAttack(AttackEvent event) {
-      if (ticks >= 0 || !Combat.ready() || !(event.getTarget() instanceof LivingEntity living) || living.hurtTime > 0
-            || !mc.player.isSprinting() || !mc.options.forwardKey.isPressed()
-            || swordOnly.isOn() && !mc.player.getMainHandStack().isIn(ItemTags.SWORDS)
+      if (!Access.allowed() || !Combat.ready() || event.isCancelled()
+            || !(event.getTarget() instanceof LivingEntity living) || living.hurtTime > 0
+            || swordOnly.isOn() && !Combat.holdingSword()
             || ThreadLocalRandom.current().nextDouble(100.0) >= chance.getValue()) return;
-      start = roll(delay);
-      end = start + roll(length);
-      ticks = 0;
+      tap(mode.getSelected(), living, length.intValue(), (int) (sneak.getValue() / 50.0));
    }
 
-   @EventHandler
-   private void onTick(TickEvent event) {
-      if (ticks < 0) return;
-      if (!Combat.ready() || ++ticks > end) {
-         restore();
-      } else if (ticks > start) {
-         if (mode.equals("S Tap")) mc.options.backKey.setPressed(true);
-         else mc.options.forwardKey.setPressed(false);
-         changed = true;
+   public static void tap(String mode, LivingEntity target, int ticks, int sneakTicks) {
+      if (mode.equals("Adaptive")) {
+         // Too close: step back. Trading hits: make them miss with a shift tap. Otherwise keep the chase.
+         mode = Combat.reach(target) < 1.9 ? "S Tap" : CombatTracker.sinceHurt() < 20 ? "Shift Tap" : "W Tap";
       }
-   }
-
-   private static int roll(DoubleRangeSetting setting) {
-      int low = (int) DoubleRangeSetting.getLowerValue(setting);
-      int high = (int) DoubleRangeSetting.getUpperValue(setting);
-      return ThreadLocalRandom.current().nextInt(low, Math.max(low, high) + 1);
-   }
-
-   private void restore() {
-      if (changed) {
-         Keys.release(mc.options.forwardKey);
-         Keys.release(mc.options.backKey);
+      switch (mode) {
+         case "S Tap" -> Move.holdBack(ticks);
+         case "Shift Tap" -> {
+            Move.releaseForward(1);
+            Move.sneak(1, sneakTicks);
+         }
+         case "W Tap" -> Move.releaseForward(ticks);
+         default -> {
+         }
       }
-      changed = false;
-      ticks = -1;
    }
 
    @Override
    public void onDisable() {
-      restore();
+      Move.clear();
    }
 }

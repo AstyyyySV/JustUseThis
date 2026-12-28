@@ -116,6 +116,7 @@ public class AutoPotModule extends Module {
 
    @EventHandler
    private void onTickEvent(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (!PlayerStateUtils.isPlayerUnavailable() && MinecraftClientAccess29.getInteractionManager(mc) != null) {
          if (MinecraftClientAccess29.getCurrentScreen(mc) != null) {
             this.updateState8();
@@ -269,6 +270,7 @@ public class AutoPotModule extends Module {
 
    @EventHandler
    private void onWorldChange(WorldChangeEvent worldChangeEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (worldChangeEvent.getWorld() != mc.world) {
          this.updateState8();
          ActionArbitrator.reset("combat.autopot");

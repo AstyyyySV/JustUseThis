@@ -118,6 +118,7 @@ public final class KeyLavaModule extends Module {
 
    @EventHandler
    private void onTickEvent(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (!this.isWorldUnavailable()) {
          if (this.isEnabled()) {
             if (MinecraftClientAccess25.getCurrentScreen(mc) != null) {

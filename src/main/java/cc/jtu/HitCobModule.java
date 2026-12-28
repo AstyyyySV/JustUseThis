@@ -17,6 +17,7 @@ import net.minecraft.util.math.Vec3d;
 public class HitCobModule extends Module {
    @EventHandler
    private void onAttack(AttackEvent attackEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (!this.isWorldUnavailable() && attackEvent.getTarget() instanceof PlayerEntity var2) {
          int intValue = this.computeInt();
 

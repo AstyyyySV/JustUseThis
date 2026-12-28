@@ -21,6 +21,13 @@ public final class KothBridge implements PortHost {
 
    private KothBridge() {}
 
+   private static KothBridge instance;
+
+   /** True when the ported module of that name is running. */
+   public static boolean isOn(String module) {
+      return instance != null && instance.enabled(module);
+   }
+
    static List<Module> createModules() {
       KothBridge bridge = new KothBridge();
       try (InputStream stream = KothBridge.class.getResourceAsStream("/assets/jtu/port-settings.json")) {
@@ -33,6 +40,7 @@ public final class KothBridge implements PortHost {
          throw new IllegalStateException("Could not read port-settings.json", error);
       }
       Port.install(bridge);
+      instance = bridge;
       return new ArrayList<>(bridge.modules.values());
    }
 

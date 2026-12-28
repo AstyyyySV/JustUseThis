@@ -216,6 +216,7 @@ public final class KeyAnchorModule extends Module {
 
    @EventHandler
    private void onTickEvent(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (this.isWorldUnavailable() || !this.isEnabled()) {
       } else if (mc.currentScreen == null) {
          boolean booleanState42 = KeybindUtils.checkCondition2(getActivationKeySetting(this).getKeyCode());

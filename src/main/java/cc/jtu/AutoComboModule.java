@@ -55,6 +55,7 @@ public class AutoComboModule extends Module {
 
    @EventHandler
    private void onTickEvent(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if ((this.booleanState4)) {
          ShieldDrainEvent shieldDrainEvent = new ShieldDrainEvent();
          JtuClient.INSTANCE.getJtuEventBus().post(shieldDrainEvent);
@@ -88,6 +89,7 @@ public class AutoComboModule extends Module {
    }
 
    public boolean checkCondition() {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       if (this.isEnabled()) {
          if (getBooleanState4(this)) {
             return true;
@@ -135,6 +137,7 @@ public class AutoComboModule extends Module {
    }
 
    public void updateStateForEntity(Entity entity) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (this.isEnabled()) {
          if (mc.player != null) {
             if (!this.booleanState4) {

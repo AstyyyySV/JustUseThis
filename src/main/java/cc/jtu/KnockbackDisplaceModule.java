@@ -122,6 +122,7 @@ public final class KnockbackDisplaceModule extends Module implements AttackInput
 
    @EventHandler
    private void onWorldChange(WorldChangeEvent worldChangeEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.updateState8(true);
 
       this.booleanState2 = false;
@@ -740,6 +741,7 @@ public final class KnockbackDisplaceModule extends Module implements AttackInput
 
    @EventHandler
    private void onDisconnect(DisconnectEvent disconnectEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.updateState8(true);
 
       this.booleanState2 = false;
@@ -833,6 +835,7 @@ public final class KnockbackDisplaceModule extends Module implements AttackInput
 
    @Override
    public boolean shouldBlockAttackTarget(Entity entity) {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       if (!this.isWorldUnavailable()) {
          if (mc.currentScreen == null) {
             if (getKnockbackDisplaceState(this) != KnockbackDisplaceState.IDLE) {
@@ -1368,6 +1371,7 @@ public final class KnockbackDisplaceModule extends Module implements AttackInput
 
    @EventHandler
    private void onTick(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       boolean booleanState7;
       byte byteValue;
       label81: {
@@ -1471,6 +1475,7 @@ public final class KnockbackDisplaceModule extends Module implements AttackInput
 
    @Override
    public boolean shouldBlockAttackInput() {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       if (!this.booleanState5) {
          ThreadLocalRandom.current().nextInt(6);
          if (!this.isWorldUnavailable()) {
@@ -1498,6 +1503,7 @@ public final class KnockbackDisplaceModule extends Module implements AttackInput
 
    @EventHandler
    private void onAfterMovement(MovementSendEvent.After after) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.floatState7 = after.yaw();
       this.floatState3 = after.pitch();
 

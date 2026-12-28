@@ -20,6 +20,7 @@ public final class SwordSpacingModule extends Module {
 
    @EventHandler
    private void onTick(TickEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       boolean close = false;
       if (Combat.ready() && Keys.held(mc.options.forwardKey) && mc.player.getMainHandStack().isIn(ItemTags.SWORDS)) {
          for (var entity : mc.world.getEntities()) {

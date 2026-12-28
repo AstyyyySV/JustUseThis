@@ -453,6 +453,7 @@ public final class AutoDrainModule extends Module {
 
    @EventHandler
    private void onAfterMovement(MovementSendEvent.After after) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.floatState = after.yaw();
       this.floatState2 = after.pitch();
       this.vec3d = after.sentEye();
@@ -784,6 +785,7 @@ public final class AutoDrainModule extends Module {
 
    @EventHandler
    private void onItemUse(ItemUseEvent itemUseEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (mc.player != null) {
          if (!testItem2(MinecraftClientAccess32.getPlayer(mc).getMainHandStack().getItem())) {
             if (!testItem2(mc.player.getOffHandStack().getItem())) {
@@ -1114,6 +1116,7 @@ public final class AutoDrainModule extends Module {
 
    @EventHandler
    private void onTick(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (!this.isWorldUnavailable()) {
          ThreadLocalRandom.current().nextInt(10);
          if (mc.interactionManager != null) {
@@ -1447,6 +1450,7 @@ public final class AutoDrainModule extends Module {
 
    @EventHandler
    private void onWorldChange(WorldChangeEvent worldChangeEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       ActionSchedulers.updateState4(this);
       this.updateState9();
       this.updateState();

@@ -24,6 +24,7 @@ public class KeyboardInputMixin {
          ClientPlayerEntity player = MinecraftClient.getInstance().player;
          if (player != null && player.input == (Object)this) {
             MovementInputOverride.updateStateForInput((Input)(Object)this, player.getYaw());
+            cc.jtu.combat.Move.apply((Input)(Object)this);
          }
       } else {
          Input input = (Input)(Object)this;

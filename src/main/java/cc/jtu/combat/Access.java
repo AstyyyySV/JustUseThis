@@ -17,7 +17,23 @@ public final class Access {
       return mc.player != null && mc.player.getPermissions().hasPermission(net.minecraft.command.DefaultPermissions.GAMEMASTERS);
    }
 
+   private static long checkedAt;
+   private static Object checkedFor;
+   private static boolean cached;
+
+   /** Checked by every combat module before it acts; the answer is reused for a quarter of a second. */
    public static boolean allowed() {
+      long now = System.currentTimeMillis();
+      var network = mc.getNetworkHandler();
+      if (network != checkedFor || now - checkedAt > 250L) {
+         checkedFor = network;
+         checkedAt = now;
+         cached = check();
+      }
+      return cached;
+   }
+
+   private static boolean check() {
       // Your own world, also while it is open to LAN.
       if (mc.isIntegratedServerRunning()) return true;
       if (operator()) return true;

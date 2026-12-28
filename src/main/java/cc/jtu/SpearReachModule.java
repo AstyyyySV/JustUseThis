@@ -32,6 +32,7 @@ public final class SpearReachModule extends Module {
    }
 
    public static boolean checkCondition(boolean booleanValue) {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       if (booleanValue && !AttackActions.getBooleanState2()) {
          if (KnockbackDisplaceModule.checkCondition4()) {
             return true;

@@ -139,6 +139,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
 
    @Override
    public boolean shouldBlockAttackInput() {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       // Only while a queued stun slam is running, so manual hits keep working the rest of the time.
       return isEnabled() && slamTicks >= 0;
    }
@@ -282,6 +283,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    }
 
    private boolean usable() {
+      if (!cc.jtu.combat.Access.allowed()) return false;
       return mc.player != null && mc.world != null && mc.interactionManager != null && mc.currentScreen == null
             && mc.player.isAlive() && !mc.player.isSpectator();
    }
@@ -629,6 +631,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    /** Twin spinning rings, a sweeping scan ring and a diamond over the target; white once it is in reach. */
    @EventHandler
    private void onRenderWorld(Render3DEvent event) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       LivingEntity current = target;
       if (!showTarget.isOn() || current == null || !current.isAlive() || mc.player == null || pickMace() < 0) return;
       double time = System.currentTimeMillis() / 1000.0;

@@ -238,7 +238,7 @@ public final class PanelScreen extends GuiBase {
       Setting shownAbove = null;
       for (Object object : module.getSettings()) {
          if (object instanceof ChoiceSetting mode && mode.getName().equals("Mode") && module instanceof PvpAiModule) {
-            segments(x + w - 6, top, new String[] {"Auto", "Combo", "Protection", "Damage"}, mode.getSelected(), pick -> {
+            segments(x + w - 6, top, new String[] {"Auto", "Aggressive", "Balanced", "Defensive"}, mode.getSelected(), pick -> {
                for (int i = 0; i < 4 && !mode.getSelected().equals(pick); i++) mode.cycle();
             });
             top += 24;

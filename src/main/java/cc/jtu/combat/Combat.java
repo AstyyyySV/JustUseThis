@@ -5,6 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.AxeItem;
@@ -14,6 +15,8 @@ import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.world.RaycastContext;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -56,9 +59,58 @@ public final class Combat {
       if (slot >= 0 && slot < 9) mc.player.getInventory().setSelectedSlot(slot);
    }
 
-   public static void attack(Entity target) {
+   /** Attacks unless Hit Select says to wait or another module already attacked this tick. */
+   public static boolean attack(Entity target) {
+      if (!Access.allowed() || CombatTracker.attackedThisTick()) return false;
+      if (target instanceof LivingEntity living && !HitSelectModule.allows(living)) return false;
       mc.interactionManager.attackEntity(mc.player, target);
       mc.player.swingHand(Hand.MAIN_HAND);
+      return true;
+   }
+
+   /** The entity the player's current rotation points at, tested against real hitboxes this tick. */
+   public static LivingEntity lookingAt(double range, boolean throughWalls) {
+      Vec3d eyes = mc.player.getEyePos();
+      Vec3d end = eyes.add(mc.player.getRotationVector().multiply(range));
+      LivingEntity best = null;
+      double bestDistance = range * range + 0.001;
+      for (Entity entity : mc.world.getEntities()) {
+         if (entity == mc.player || !(entity instanceof LivingEntity living) || !living.isAlive()) continue;
+         var box = entity.getBoundingBox().expand(entity.getTargetingMargin());
+         Vec3d hit = box.contains(eyes) ? eyes : box.raycast(eyes, end).orElse(null);
+         if (hit == null || eyes.squaredDistanceTo(hit) >= bestDistance) continue;
+         if (!throughWalls && mc.world.raycast(new RaycastContext(eyes, hit, RaycastContext.ShapeType.COLLIDER,
+               RaycastContext.FluidHandling.NONE, mc.player)).getType() != HitResult.Type.MISS) continue;
+         best = living;
+         bestDistance = eyes.squaredDistanceTo(hit);
+      }
+      return best;
+   }
+
+   public static boolean holdingSword() {
+      return mc.player.getMainHandStack().isIn(ItemTags.SWORDS);
+   }
+
+   public static int findSword() {
+      for (int slot = 0; slot < 9; slot++) {
+         if (mc.player.getInventory().getStack(slot).isIn(ItemTags.SWORDS)) return slot;
+      }
+      return -1;
+   }
+
+   /** True while falling in a state where a hit counts as critical (sprint not considered). */
+   public static boolean critFall() {
+      return !mc.player.isOnGround() && mc.player.getVelocity().y < 0.0 && mc.player.fallDistance > 0.0 && canCrit();
+   }
+
+   public static boolean canCrit() {
+      return !mc.player.isTouchingWater() && !mc.player.isClimbing() && !mc.player.hasVehicle()
+            && !mc.player.getAbilities().flying && !mc.player.hasStatusEffect(StatusEffects.BLINDNESS);
+   }
+
+   /** Ticks until the attack bar is full again. */
+   public static float chargeTicksLeft() {
+      return (1.0F - mc.player.getAttackCooldownProgress(0.0F)) * mc.player.getAttackCooldownProgressPerTick();
    }
 
    /** Uses a hotbar item with the given pitch and goes back to the previous slot. */

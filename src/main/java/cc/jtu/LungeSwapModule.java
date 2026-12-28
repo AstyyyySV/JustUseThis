@@ -60,6 +60,7 @@ public class LungeSwapModule extends Module {
 
    @EventHandler
    private void onTickEvent(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (!this.isWorldUnavailable()) {
          boolean booleanState22 = KeybindUtils.checkCondition(this.activationKeySetting.getKeyCode());
          byte byteValue;

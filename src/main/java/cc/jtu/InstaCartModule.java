@@ -550,6 +550,7 @@ public final class InstaCartModule extends Module {
 
    @EventHandler
    private void onDisconnect(DisconnectEvent disconnectEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.updateState(true);
 
       this.longState = Long.MIN_VALUE;
@@ -787,6 +788,7 @@ public final class InstaCartModule extends Module {
 
    @EventHandler
    private void onWorldChange(WorldChangeEvent worldChangeEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       this.updateState(true);
 
       this.longState = Long.MIN_VALUE;
@@ -844,6 +846,7 @@ public final class InstaCartModule extends Module {
 
    @EventHandler
    private void onAfterMovement(MovementSendEvent.After after) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       setLongState(this, this.getCurrentTick22());
       this.yaw = after.yaw();
       setPitch(this, after.pitch());
@@ -1174,6 +1177,7 @@ public final class InstaCartModule extends Module {
 
    @EventHandler
    private void onBowRelease(BowReleaseEvent bowReleaseEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (bowReleaseEvent.player() == cc.jtu.MinecraftClientAccess44.getPlayer(mc)) {
          if (getInstaCartCycle(this).getInstaCartState4() == InstaCartState.IDLE && this.checkCondition()) {
             if (RotationManager.computeVec3d(this) == null) {
@@ -1250,6 +1254,7 @@ public final class InstaCartModule extends Module {
 
    @EventHandler
    private void onBeforeMovement(MovementSendEvent.Before before) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       long currentTick22 = this.getCurrentTick22();
       if (getInstaCartCycle(this).checkCondition3() && this.checkCondition2() && getInstaCartCycle(this).checkCondition2(currentTick22)) {
          if (this.checkCondition()) {
@@ -1367,6 +1372,7 @@ public final class InstaCartModule extends Module {
 
    @EventHandler
    private void onPacket(PacketEvent packetEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (packetEvent.getOrder() == TransferOrder.RECEIVE) {
          Packet packet = packetEvent.getPacket();
          if (packet instanceof EntitySpawnS2CPacket) {
@@ -1392,6 +1398,7 @@ public final class InstaCartModule extends Module {
       priority = -100
    )
    private void onTick(TickEvent tickEvent) {
+      if (!cc.jtu.combat.Access.allowed()) return;
       if (this.instaCartCycle.getInstaCartState4() == InstaCartState.IDLE) {
          getProjectileStateQueue(this).clear();
          this.updateState2();
