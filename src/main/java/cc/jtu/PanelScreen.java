@@ -134,9 +134,9 @@ public final class PanelScreen extends GuiBase {
       float card = y + h - 58;
       box(x, card, w, 30, corner(9), solid(PANEL), solid(LINE));
       icon(0xf007, x + 15, card + 15, TEXT);
-      small(client.isInSingleplayer() ? "Singleplayer" : "Server", x + 28, card + 10, TEXT);
-      boolean allowed = Access.allowed();
-      small(allowed ? "Combat ready" : "Combat locked", x + 28, card + 21, allowed ? 0xFFCFCFCF : DIM);
+      small(client.world == null ? "Main menu" : client.isInSingleplayer() ? "Singleplayer" : "Server", x + 28, card + 10, TEXT);
+      boolean allowed = client.world == null || Access.allowed();
+      small(client.world == null ? "No world" : allowed ? "Combat ready" : "Combat locked", x + 28, card + 21, allowed ? 0xFFCFCFCF : DIM);
 
       int[] glyphs = {0xf0c7, 0xf013, 0xf11c, 0xf009};
       Runnable[] actions = {

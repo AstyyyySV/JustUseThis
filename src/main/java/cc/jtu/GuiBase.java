@@ -9,6 +9,8 @@ import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Style;
@@ -23,9 +25,16 @@ import net.minecraft.util.Identifier;
 public abstract class GuiBase extends Screen {
    static final int TEXT = 0xFFEDEDED, DIM = 0xFF7C7C7C, BG = 0x0A0A0A, PANEL = 0x101010, CARD = 0x141414,
          CARD_ON = 0x1B1B1B, LINE = 0x242424, HOVER = 0x1F1F1F, TRACK = 0x2A2A2A;
-   private static final Style UI = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of("jtu", "ui")));
-   private static final Style ICONS = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of("jtu", "icons")));
-   private static final Identifier LOGO = Identifier.of("jtu", "textures/gui/logo.png");
+   /** Font, icon and logo sizes baked into the assets; the closest to the real pixel size is used. */
+   private static final float[] OVERSAMPLE = {1.0F, 1.2F, 1.4F, 1.6F, 1.8F, 2.0F, 2.25F, 2.5F, 2.75F, 3.0F, 3.5F, 4.0F, 4.5F, 5.0F};
+   private static final int[] ICON_CELLS = {14, 16, 18, 20, 22, 24, 28, 32, 36, 44};
+   private static final int[] LOGO_SIZES = {32, 44, 56, 66, 88, 128, 192, 256};
+   private static final Style[] FONTS = new Style[OVERSAMPLE.length];
+   private static final Set<Integer> corners = new java.util.HashSet<>();
+   /** The glyphs in the icon sheets, in sheet order. */
+   private static final int[] GLYPHS = {0xf002, 0xf005, 0xf007, 0xf009, 0xf00d, 0xf013, 0xf05b, 0xf065, 0xf067, 0xf068, 0xf06e, 0xf07a, 0xf07b, 0xf0c7, 0xf0e7, 0xf11c, 0xf13d, 0xf140, 0xf245, 0xf362, 0xf390, 0xf3a5, 0xf3ed, 0xf521, 0xf544, 0xf5d1, 0xf6e3, 0xf70c, 0xf72e};
+   /** Screen pixels per canvas unit. */
+   private float pixels = 2.0F;
    private static final long INTRO_MS = 1800L;
    private static boolean introPlayed;
    private static final Set<Setting> openColors = new LinkedHashSet<>();
@@ -111,6 +120,7 @@ public abstract class GuiBase extends Screen {
       // The size is kept while dragging, so the size slider does not run away from the finger.
       if (!dragging) k = (float) (Math.min(width / 800.0F, height / 360.0F) * ClickGuiModule.guiScale.getValue());
       ctx = context;
+      pixels = (float) (k * client.getWindow().getScaleFactor());
       mx = mouseX / k;
       my = mouseY / k;
       hits.clear();
@@ -180,17 +190,45 @@ public abstract class GuiBase extends Screen {
       return Math.min(most, (int) Math.round(ClickGuiModule.guiCorner.getValue()));
    }
 
+   /** A rounded rectangle drawn on real screen pixels, with smooth corners. */
    protected void round(float x, float y, float w, float h, int r, int color) {
-      int x1 = Math.round(x), y1 = Math.round(y), x2 = Math.round(x + w), y2 = Math.round(y + h);
+      int x1 = Math.round(x * pixels), y1 = Math.round(y * pixels), x2 = Math.round((x + w) * pixels), y2 = Math.round((y + h) * pixels);
       if (x2 <= x1 || y2 <= y1) return;
-      r = Math.max(0, Math.min(r, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
-      ctx.fill(x1, y1 + r, x2, y2 - r, color);
-      for (int row = 0; row < r; row++) {
-         double up = r - row - 0.5;
-         int inset = r - (int) Math.round(Math.sqrt(r * r - up * up));
-         ctx.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
-         ctx.fill(x1 + inset, y2 - row - 1, x2 - inset, y2 - row, color);
+      int radius = Math.max(0, Math.min(Math.round(r * pixels), Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
+      ctx.getMatrices().pushMatrix();
+      ctx.getMatrices().scale(1.0F / pixels, 1.0F / pixels);
+      if (radius == 0) {
+         ctx.fill(x1, y1, x2, y2, color);
+      } else {
+         ctx.fill(x1, y1 + radius, x2, y2 - radius, color);
+         ctx.fill(x1 + radius, y1, x2 - radius, y1 + radius, color);
+         ctx.fill(x1 + radius, y2 - radius, x2 - radius, y2, color);
+         Identifier circle = circle(radius);
+         int size = radius * 2;
+         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, circle, x1, y1, 0, 0, radius, radius, size, size, color);
+         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, circle, x2 - radius, y1, radius, 0, radius, radius, size, size, color);
+         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, circle, x1, y2 - radius, 0, radius, radius, radius, size, size, color);
+         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, circle, x2 - radius, y2 - radius, radius, radius, radius, radius, size, size, color);
       }
+      ctx.getMatrices().popMatrix();
+   }
+
+   /** An anti-aliased white circle of this radius in pixels, made once and kept. */
+   private Identifier circle(int radius) {
+      Identifier id = Identifier.of("jtu", "gui/circle" + radius);
+      if (corners.add(radius)) {
+         int size = radius * 2;
+         NativeImage image = new NativeImage(size, size, false);
+         for (int px = 0; px < size; px++) {
+            for (int py = 0; py < size; py++) {
+               double distance = Math.hypot(px + 0.5 - radius, py + 0.5 - radius);
+               int cover = (int) Math.round(255 * Math.max(0.0, Math.min(1.0, radius - distance + 0.5)));
+               image.setColorArgb(px, py, cover << 24 | 0xFFFFFF);
+            }
+         }
+         client.getTextureManager().registerTexture(id, new NativeImageBackedTexture(() -> id.toString(), image));
+      }
+      return id;
    }
 
    protected void box(float x, float y, float w, float h, int r, int fill, int border) {
@@ -198,20 +236,39 @@ public abstract class GuiBase extends Screen {
       round(x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), fill);
    }
 
-   private static Text ui(String text) {
-      return Text.literal(text).setStyle(UI);
+   private static int nearest(float[] values, float wanted) {
+      int best = 0;
+      for (int i = 1; i < values.length; i++) if (Math.abs(values[i] - wanted) < Math.abs(values[best] - wanted)) best = i;
+      return best;
+   }
+
+   private static int nearest(int[] values, float wanted) {
+      int best = 0;
+      for (int i = 1; i < values.length; i++) if (Math.abs(values[i] - wanted) < Math.abs(values[best] - wanted)) best = i;
+      return values[best];
+   }
+
+   /** Text in the font rendered for the pixel size it will have. */
+   private Text ui(String text, float size) {
+      int i = nearest(OVERSAMPLE, pixels * size);
+      if (FONTS[i] == null) FONTS[i] = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of("jtu", "ui" + i)));
+      return Text.literal(text).setStyle(FONTS[i]);
    }
 
    protected float textWidth(String text) {
-      return textRenderer.getWidth(ui(text));
+      return textRenderer.getWidth(ui(text, 1.0F));
+   }
+
+   private float snap(float value) {
+      return Math.round(value * pixels) / pixels;
    }
 
    protected void scaled(String text, float x, float centerY, float size, int color) {
       if ((color >>> 24) < 8) return;
       ctx.getMatrices().pushMatrix();
-      ctx.getMatrices().translate(x, centerY);
+      ctx.getMatrices().translate(snap(x), snap(centerY - 4 * size));
       ctx.getMatrices().scale(size, size);
-      ctx.drawText(textRenderer, ui(text), 0, -4, color, false);
+      ctx.drawText(textRenderer, ui(text, size), 0, 0, color, false);
       ctx.getMatrices().popMatrix();
    }
 
@@ -230,18 +287,30 @@ public abstract class GuiBase extends Screen {
       return cut + "..";
    }
 
-   /** A Font Awesome glyph centred on the point. */
+   /** A Font Awesome glyph centred on the point, copied pixel for pixel from the closest icon sheet. */
    protected void icon(int glyph, float cx, float cy, int color) {
-      Text mark = Text.literal(String.valueOf((char) glyph)).setStyle(ICONS);
+      int index = 0;
+      while (index < GLYPHS.length && GLYPHS[index] != glyph) index++;
+      if (index == GLYPHS.length) return;
+      int cell = nearest(ICON_CELLS, pixels * 11.0F);
+      int rows = (GLYPHS.length + 7) / 8;
       ctx.getMatrices().pushMatrix();
-      ctx.getMatrices().translate(cx - textRenderer.getWidth(mark) / 2.0F, cy);
-      ctx.drawText(textRenderer, mark, 0, -4, color, false);
+      ctx.getMatrices().scale(1.0F / pixels, 1.0F / pixels);
+      ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("jtu", "textures/gui/icons" + cell + ".png"),
+            Math.round(cx * pixels - cell / 2.0F), Math.round(cy * pixels - cell / 2.0F),
+            index % 8 * cell, index / 8 * cell, cell, cell, cell * 8, cell * rows, color);
       ctx.getMatrices().popMatrix();
    }
 
    protected void logo(float x, float y, int size, int alpha) {
-      ctx.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, Math.round(x), Math.round(y), 0.0F, 0.0F, size, size, 64, 64, 64, 64,
+      int wanted = Math.round(size * pixels);
+      int art = nearest(LOGO_SIZES, wanted);
+      ctx.getMatrices().pushMatrix();
+      ctx.getMatrices().scale(1.0F / pixels, 1.0F / pixels);
+      ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("jtu", "textures/gui/logo" + art + ".png"),
+            Math.round(x * pixels), Math.round(y * pixels), 0.0F, 0.0F, wanted, wanted, art, art, art, art,
             alpha << 24 | 0xFFFFFF);
+      ctx.getMatrices().popMatrix();
    }
 
    protected void toggle(float x, float y, boolean on) {
