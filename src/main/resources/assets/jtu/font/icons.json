@@ -1,1 +1,1 @@
-{"providers":[{"type":"ttf","file":"jtu:icons.otf","size":10,"oversample":4}]}
+{"providers": [{"type": "bitmap", "file": "jtu:font/icons.png", "height": 11, "ascent": 9, "chars": ["\uf002\uf005\uf007\uf009\uf00d\uf013\uf05b\uf065", "\uf067\uf068\uf06e\uf07a\uf07b\uf0c7\uf0e7\uf11c", "\uf13d\uf140\uf245\uf362\uf390\uf3a5\uf3ed\uf521", "\uf544\uf5d1\uf6e3\uf70c\uf72e\u0000\u0000\u0000"]}]}

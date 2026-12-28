@@ -235,18 +235,20 @@ public final class PanelScreen extends GuiBase {
       hit(x + w - 42, y + 8, 38, 28, module::toggle);
 
       float top = y + 42;
+      Setting shownAbove = null;
       for (Object object : module.getSettings()) {
          if (object instanceof ChoiceSetting mode && mode.getName().equals("Mode") && module instanceof PvpAiModule) {
             segments(x + w - 6, top, new String[] {"Auto", "Combo", "Protection", "Damage"}, mode.getSelected(), pick -> {
                for (int i = 0; i < 4 && !mode.getSelected().equals(pick); i++) mode.cycle();
             });
             top += 24;
+            shownAbove = mode;
          }
       }
       float view = y + h - 5 - top;
       beginScroll(x + 4, top, w - 8, view, inspector);
       small(fit(module.getDescription(), (w - 16) / 0.8F), x + 8, top + 6 - inspector.offset, DIM);
-      float used = 14 + settingRows(module, x + 6, top + 14 - inspector.offset, w - 12);
+      float used = 14 + settingRows(module, x + 6, top + 14 - inspector.offset, w - 12, shownAbove);
       endScroll();
       inspector.clamp(used, view);
    }

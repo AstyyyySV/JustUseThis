@@ -235,7 +235,7 @@ public abstract class GuiBase extends Screen {
       Text mark = Text.literal(String.valueOf((char) glyph)).setStyle(ICONS);
       ctx.getMatrices().pushMatrix();
       ctx.getMatrices().translate(cx - textRenderer.getWidth(mark) / 2.0F, cy);
-      ctx.drawText(textRenderer, mark, 0, -3, color, false);
+      ctx.drawText(textRenderer, mark, 0, -4, color, false);
       ctx.getMatrices().popMatrix();
    }
 
@@ -410,8 +410,14 @@ public abstract class GuiBase extends Screen {
 
    /** Draws the settings of a module downwards from y and returns the height used. */
    protected float settingRows(Module module, float x, float y, float w) {
+      return settingRows(module, x, y, w, null);
+   }
+
+   /** The same, leaving out a setting the screen already shows some other way. */
+   protected float settingRows(Module module, float x, float y, float w, Setting skip) {
       float top = y;
       for (Row row : rows(module)) {
+         if (row.setting == skip) continue;
          boolean slider = slider(row);
          float h = slider ? 30 : 23;
          round(x, top, w, h, corner(8), over(x, top, w, h) ? solid(HOVER) : bg(CARD));
