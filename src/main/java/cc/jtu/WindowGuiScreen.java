@@ -24,9 +24,10 @@ public final class WindowGuiScreen extends GuiBase {
       if (Float.isNaN(box.x) || box.w == 0) {
          int perRow = Math.max(1, Math.min(count, (int) ((vw() - 8) / 130)));
          box.w = 126;
-         box.h = Math.min(260, vh() - 20);
+         box.h = Math.min(260, vh() - 44);
          box.x = 8 + index % perRow * 131;
-         box.y = 8 + index / perRow * 40;
+         box.y = index < perRow ? 8 : vh() - 30 - (index / perRow - 1) * 28;
+         box.collapsed = index >= perRow;
       }
       box.w = Math.max(100, Math.min(box.w, vw() - 4));
       box.h = Math.max(70, Math.min(box.h, vh() - 4));

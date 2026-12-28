@@ -101,3 +101,17 @@ Este repositório inclui código e referências distribuídos nos pacotes fornec
 
 Consulte os arquivos de licença e metadados dentro dos pacotes antes de redistribuir fora deste repositório.
 
+
+## Combate de espada
+
+- **Strafe**: modos Adaptive, Circle, Backwards, Random, Target-Based e Hybrid; Smooth Factor, Predict Ticks, Min/Max
+  Distance, Silent Strafe (só mexe nas teclas de movimento) e proteção contra quedas.
+- **Trigger Bot**: hitbox conferida no tick, CPS, delay antes/depois, ping simulado, timing de crítico.
+- **Smart Shield**: bate, levanta o escudo (mínimo 1 s), e se não quebrarem pula e dá o crítico. Presets de uso.
+- **W Tap** (W/S/Shift Tap adaptativo), **HitSelect**, **Auto Crit**, **Auto Clicker**, **Combo Detector** (com estatísticas).
+- **PvP AI**: perfis Auto, Aggressive, Balanced e Defensive; prioridade e lista de alvos, troca com delay, mira que muda
+  conforme a situação, pearl hunting.
+
+O menu separa Combat e Arsenal nas abas All, Sword, Mace, Crystal e Cart; favoritos aparecem primeiro.
+
+Todos os modules de combate conferem o `Access` antes de agir. Scripts Lua: veja [SCRIPTING.md](SCRIPTING.md).

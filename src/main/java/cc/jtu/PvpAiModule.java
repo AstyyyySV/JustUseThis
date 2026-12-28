@@ -312,7 +312,7 @@ public final class PvpAiModule extends Module {
          if (hitSelect.isOn() && target.hurtTime > 1 && mc.player.hurtTime == 0) return;
       }
       boolean critical = Combat.critFall();
-      if (!Combat.attack(target)) return;
+      if (!Combat.swordAttack(target)) return;
       timer.hit(cps.getValue(), 0.0);
       action = axeNow ? "Breaking shield" : critical ? "Critical" : "Hit";
       if (!tapMode.equals("Off") && movement.isOn() && !critical) {

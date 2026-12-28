@@ -59,12 +59,17 @@ public final class Combat {
       if (slot >= 0 && slot < 9) mc.player.getInventory().setSelectedSlot(slot);
    }
 
-   /** Attacks unless Hit Select says to wait or another module already attacked this tick. */
-   public static boolean attack(Entity target) {
-      if (!Access.allowed() || CombatTracker.attackedThisTick()) return false;
-      if (target instanceof LivingEntity living && !HitSelectModule.allows(living)) return false;
+   /** One hit right now. Combos such as the stun slam call it more than once in a tick. */
+   public static void attack(Entity target) {
+      if (!Access.allowed()) return;
       mc.interactionManager.attackEntity(mc.player, target);
       mc.player.swingHand(Hand.MAIN_HAND);
+   }
+
+   /** A sword hit: waits for Hit Select and never doubles the hit of another module in the same tick. */
+   public static boolean swordAttack(LivingEntity target) {
+      if (!Access.allowed() || CombatTracker.attackedThisTick() || !HitSelectModule.allows(target)) return false;
+      attack(target);
       return true;
    }
 

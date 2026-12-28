@@ -142,7 +142,7 @@ final class LuaApi {
          LivingEntity living = byId(a.checkint(1));
          // The same reach as a normal click.
          return LuaValue.valueOf(living != null && Combat.reach(living) <= mc.player.getEntityInteractionRange()
-               && Combat.valid(living, "All", true, false) && Combat.attack(living));
+               && Combat.valid(living, "All", true, false) && Combat.swordAttack(living));
       });
       action(combat, "aim", a -> {
          LivingEntity living = byId(a.checkint(1));

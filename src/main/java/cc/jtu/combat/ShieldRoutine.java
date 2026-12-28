@@ -83,7 +83,7 @@ public final class ShieldRoutine {
          case CRIT -> {
             if (Combat.critFall() && mc.player.getAttackCooldownProgress(0.5F) >= 0.9F && distance <= 3.0) {
                Move.noSprint(3);
-               if (!mc.player.isSprinting() && Combat.attack(target)) state = State.IDLE;
+               if (!mc.player.isSprinting() && Combat.swordAttack(target)) state = State.IDLE;
             }
             if (ticks > 20 || ticks > 4 && mc.player.isOnGround()) state = State.IDLE;
          }

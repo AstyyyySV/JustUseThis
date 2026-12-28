@@ -21,6 +21,9 @@ public final class HitSelectModule extends Module {
 
    private long waitingSince = -1;
    private long lastAsk;
+   private long decidedTick = -1;
+   private LivingEntity decidedFor;
+   private boolean decision;
 
    public HitSelectModule() {
       super("HitSelect", "Only hits at good knockback moments.", ModuleCategory.COMBAT);
@@ -31,14 +34,24 @@ public final class HitSelectModule extends Module {
    /** Asked before every automatic hit. */
    public static boolean allows(LivingEntity target) {
       HitSelectModule module = instance;
-      return module == null || !module.isEnabled() || JtuClient.INSTANCE == null || module.good(target);
+      if (module == null || !module.isEnabled() || JtuClient.INSTANCE == null) return true;
+      // The attack event asks again in the same tick and must get the same answer.
+      if (module.decidedTick != CombatTracker.tick() || module.decidedFor != target) {
+         module.decidedTick = CombatTracker.tick();
+         module.decidedFor = target;
+         module.decision = module.good(target);
+      }
+      return module.decision;
    }
 
    private boolean good(LivingEntity target) {
       long now = CombatTracker.tick();
       if (now - lastAsk > 3) waitingSince = now;
       lastAsk = now;
-      if (now - waitingSince >= (long) maxWait.getValue()) return true;
+      if (now - waitingSince >= (long) maxWait.getValue()) {
+         waitingSince = now + 1;
+         return true;
+      }
       if (ThreadLocalRandom.current().nextDouble(100.0) >= chance.getValue()) return true;
       // Inside their invulnerability frames the hit does nothing.
       boolean open = target.hurtTime <= 1;

@@ -58,7 +58,7 @@ public final class SwordTriggerModule extends Module {
          timer.hit(cps.getValue(), 150.0);
          return;
       }
-      if (Combat.attack(target)) timer.hit(cps.getValue(), postDelay.getValue());
+      if (Combat.swordAttack(target)) timer.hit(cps.getValue(), postDelay.getValue());
    }
 
    /** False while it is worth waiting for a better hit. */

@@ -30,6 +30,6 @@ public final class AutoClickerModule extends Module {
       if (target == null || !Combat.valid(target, "All", true, false) || !timer.ready(target, 0.0, 0.0)) return;
       boolean byCooldown = mode.equals("Cooldown");
       if (byCooldown && mc.player.getAttackCooldownProgress(0.5F) < charge.getValue() / 100.0) return;
-      if (Combat.attack(target)) timer.hit(byCooldown ? 20.0 : cps.getValue(), 0.0);
+      if (Combat.swordAttack(target)) timer.hit(byCooldown ? 20.0 : cps.getValue(), 0.0);
    }
 }

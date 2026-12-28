@@ -34,6 +34,7 @@ final class ModuleArt {
 
    static int icon(Module module) {
       String name = module.getName();
+      if (module.getCategory() == ModuleCategory.SCRIPTS) return CODE;
       for (Object[] entry : ICONS) if (name.contains((String) entry[0])) return (Integer) entry[1];
       return GEAR;
    }
