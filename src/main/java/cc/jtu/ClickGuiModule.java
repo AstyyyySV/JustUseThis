@@ -2,9 +2,32 @@ package cc.jtu;
 
 import cc.jtu.utils.platform.PlatformService;
 import java.awt.Color;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class ClickGuiModule extends Module {
+   public static final ChoiceSetting guiStyle = new ChoiceSetting("Gui", "Panel", "Panel", "ClickGUI");
+   public static final DoubleSetting guiScale = new DoubleSetting("Gui Size", 0.6, 1.6, 1.0, 0.05);
+   public static final DoubleSetting guiOpacity = new DoubleSetting("Gui Opacity (%)", 40.0, 100.0, 100.0, 5.0);
+   public static final DoubleSetting guiCorner = new DoubleSetting("Corner Radius", 0.0, 16.0, 12.0, 1.0);
+   public static final ColorSetting guiAccent = new ColorSetting("Gui Accent", 0xFFFFFF);
+   public static final ColorSetting guiStar = new ColorSetting("Favorite Color", 0xDC143C);
+   public static final DoubleSetting guiDim = new DoubleSetting("Background Dim (%)", 0.0, 90.0, 55.0, 5.0);
+   public static final ChoiceSetting guiColumns = new ChoiceSetting("Module Columns", "Auto", "Auto", "1", "2", "3");
+   public static final BooleanSetting guiDescriptions = new BooleanSetting("Card Descriptions", true);
+   public static final ChoiceSetting guiIntro = new ChoiceSetting("Intro Animation", "Once", "Once", "Every Open", "Off");
+   public static final BooleanSetting guiReset = new BooleanSetting("Reset Layout", false);
+
+   private static List<Setting> menuSettings() {
+      return List.of(guiStyle, guiScale, guiOpacity, guiCorner, guiAccent, guiStar, guiDim, guiColumns, guiDescriptions,
+            guiIntro, guiReset);
+   }
+
+   /** The settings the new menus show for this module; the rest belong to the old config screens. */
+   static boolean menuSetting(Setting setting) {
+      return setting instanceof KeybindSetting || menuSettings().contains(setting);
+   }
+
    /** Key that opens (and closes) the menu. */
    public static int menuKey() {
       for (Object module : JtuClient.INSTANCE.getModuleManager().getModules()) {
@@ -21,7 +44,7 @@ public class ClickGuiModule extends Module {
 
    /** Opens the menu, replacing whatever screen is up (the pause menu button uses this). */
    public static void showMenu() {
-      mc.setScreen(new FilesScreen());
+      mc.setScreen(guiStyle.equals("ClickGUI") ? new WindowGuiScreen() : new PanelScreen());
    }
 
    public static final ChoiceSetting themeSetting;
@@ -194,6 +217,8 @@ public class ClickGuiModule extends Module {
       settingArray[24] = closingDurationSetting;
       settingArray[25] = easingSetting;
       settingArray[26] = reducedMotionSetting;
+      this.addSettings(guiStyle, guiScale, guiOpacity, guiCorner, guiAccent, guiStar, guiDim, guiColumns, guiDescriptions,
+            guiIntro, guiReset);
       this.addSettings(settingArray);
    }
 

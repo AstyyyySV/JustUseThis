@@ -63,12 +63,14 @@ Se você apertar WASD, o movimento volta a ser seu. Ao ligar, a IA pausa Aim Ass
 
 ## Menu
 
-Right Shift abre o menu, um gerenciador de arquivos: categorias são pastas, módulos são arquivos.
+Right Shift abre o menu; no menu de pausa há um botão no canto inferior direito. Tema branco e onyx.
 
-- Toque no arquivo para abrir as configurações; toque na chave embaixo dele para ligar ou desligar.
-- `<` `>` voltam e avançam, `List`/`Grid` troca a visualização, `Search` (ou só digitar) procura.
-- **Running** mostra o que está ligado. **Configs** e **HUD editor** ficam na barra lateral.
-- No menu de pausa há um botão no canto inferior direito.
+Em **Client → Click Gui → Gui** você escolhe o estilo:
+
+- **Panel:** categorias, cartões de módulos e configurações em três colunas. Arraste a barra de cima para mover e o canto inferior direito para redimensionar.
+- **ClickGUI:** uma janela por categoria. Cada uma move, redimensiona e minimiza (`-`). Toque no módulo para ver as configurações.
+
+Toque na estrela para favoritar (carmesim). Também em Click Gui: tamanho, opacidade, cantos, cor de destaque, cor da estrela, escurecimento do fundo, colunas, descrições, animação de abertura e **Reset Layout**. As posições ficam em `config/jtu/gui.json`.
 
 ## Onde o combate funciona
 
