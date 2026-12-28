@@ -2,13 +2,14 @@ package cc.jtu;
 
 public enum ModuleCategory {
    COMBAT("Combat"),
-   KOTH("KOTH"),
+   KOTH("Arsenal"),
    MOVEMENT("Movement"),
    PLAYER("Player"),
    RENDER("Render"),
    MISC("Misc"),
    CLIENT("Client"),
-   CONFIG("Config");
+   CONFIG("Config"),
+   SCRIPTS("Scripts");
 
    private final String name;
 

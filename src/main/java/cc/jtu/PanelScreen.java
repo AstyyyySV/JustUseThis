@@ -11,6 +11,7 @@ public final class PanelScreen extends GuiBase {
    private static final Scroll inspector = new Scroll();
    private static final Scroll side = new Scroll();
    private static String filter = "All";
+   private static String tab = "All";
    private float grabX, grabY;
 
    @Override
@@ -171,6 +172,8 @@ public final class PanelScreen extends GuiBase {
          if (query.isEmpty() && !filter.equals("Favorites") && item != category()) continue;
          for (Module module : modules(item)) {
             if (!query.isEmpty() && !module.getName().toLowerCase(Locale.ROOT).contains(query)) continue;
+            if (query.isEmpty() && !filter.equals("Favorites") && ModuleArt.tabbed(item) && !tab.equals("All")
+                  && !ModuleArt.group(module).equals(tab)) continue;
             if (filter.equals("On") && !module.isEnabled() || filter.equals("Favorites") && !favorite(module)) continue;
             shown.add(module);
          }
@@ -189,6 +192,25 @@ public final class PanelScreen extends GuiBase {
 
       List<Module> shown = shown();
       float top = y + 31, view = h - 35;
+      if (search.isEmpty() && !filter.equals("Favorites") && ModuleArt.tabbed(category())) {
+         float each = (w - 12) / ModuleArt.TABS.length;
+         for (int i = 0; i < ModuleArt.TABS.length; i++) {
+            String name = ModuleArt.TABS[i];
+            float tx = x + 6 + i * each;
+            boolean current = tab.equals(name);
+            round(tx + 1, top, each - 2, 20, corner(7), current ? accent() : solid(over(tx, top, each, 20) ? HOVER : CARD));
+            boolean icons = each > 62;
+            float start = tx + each / 2 - (textWidth(name) + (icons ? 13 : 0)) / 2;
+            if (icons) icon(ModuleArt.tabIcon(name), start + 4, top + 10, current ? onAccent() : 0xFF9A9A9A);
+            text(name, start + (icons ? 13 : 0), top + 10, current ? onAccent() : 0xFFB4B4B4);
+            hit(tx, top, each, 20, () -> {
+               tab = name;
+               list.offset = 0;
+            });
+         }
+         top += 25;
+         view -= 25;
+      }
       String columns = ClickGuiModule.guiColumns.getSelected();
       int cols = columns.equals("Auto") ? Math.max(1, (int) (w / 175)) : Integer.parseInt(columns);
       float cw = (w - 12 - (cols - 1) * 5) / cols;

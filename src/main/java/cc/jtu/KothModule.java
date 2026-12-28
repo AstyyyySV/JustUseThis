@@ -9,17 +9,24 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/** One ported module shown in the KOTH tab. Its settings come from port-settings.json. */
+/** One ported module shown in the Arsenal tab. Its settings come from port-settings.json. */
 public final class KothModule extends Module {
    private final String portName;
    private final Map<String, Supplier<JsonElement>> values = new HashMap<>();
 
    KothModule(JsonObject entry) {
-      super("K " + entry.get("name").getAsString(), "KOTH combat module (singleplayer / NPCs)", -1, ModuleCategory.KOTH);
+      super(display(entry.get("name").getAsString()), "Arsenal combat module", -1, ModuleCategory.KOTH);
       this.portName = entry.get("name").getAsString();
       for (JsonElement element : entry.getAsJsonArray("settings")) {
          this.register(element.getAsJsonArray());
       }
+   }
+
+   /** A module that also exists under Combat gets a plus, since settings are saved by name. */
+   static String display(String name) {
+      boolean taken = java.util.Set.of("Trigger Bot", "Hit Flick", "Breach Swap", "Auto Drain", "Xbow Cart", "Totem Hit",
+            "Auto Totem", "Auto Anchor", "Auto Mace").contains(name);
+      return taken ? name + " +" : name;
    }
 
    public String getPortName() {

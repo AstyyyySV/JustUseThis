@@ -16,7 +16,30 @@ public final class ModuleManager {
 
    public ModuleManager() {
       this.registerModules();
+      this.addModules(new Module[]{new cc.jtu.script.ReloadScriptsModule()});
+      this.addScripts();
       this.sortModules();
+   }
+
+   private void addScripts() {
+      java.util.Set<String> taken = new java.util.HashSet<>();
+      for (Module module : getModules2(this)) taken.add(module.getName());
+      getModules2(this).addAll(cc.jtu.script.Scripts.load(taken));
+   }
+
+   /** Drops the script modules and reads the folder again, keeping the ones that were on. */
+   public void reloadScripts() {
+      java.util.Set<String> on = new java.util.HashSet<>();
+      for (Module module : getModules2(this)) {
+         if (module instanceof cc.jtu.script.ScriptModule && module.isEnabled()) {
+            on.add(module.getName());
+            module.setEnabled(false);
+         }
+      }
+      getModules2(this).removeIf(module -> module instanceof cc.jtu.script.ScriptModule);
+      this.addScripts();
+      this.sortModules();
+      for (Module module : getModules2(this)) if (on.contains(module.getName())) module.setEnabled(true);
    }
 
    public List getModulesByCategory(ModuleCategory moduleCategory) {

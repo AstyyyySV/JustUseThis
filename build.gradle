@@ -16,6 +16,8 @@ dependencies {
     mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // Lua for user scripts, packed inside the mod jar.
+    include(implementation('org.luaj:luaj-jse:3.0.1'))
     implementation files('src/main/resources/META-INF/jars/orbit-0.2.4.jar', 'src/main/resources/META-INF/jars/norbit-1.2.0.jar')
 }
 

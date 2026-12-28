@@ -11,6 +11,7 @@ public final class WindowGuiScreen extends GuiBase {
    private static final Map<ModuleCategory, Scroll> scrolls = new HashMap<>();
    private static final List<ModuleCategory> order = new ArrayList<>();
    private static String open = "";
+   private static final Map<ModuleCategory, String> tabs = new HashMap<>();
    private float grabX, grabY;
 
    @Override
@@ -79,11 +80,30 @@ public final class WindowGuiScreen extends GuiBase {
 
       Scroll scroll = scrolls.computeIfAbsent(category, key -> new Scroll());
       float top = y + 25, view = h - 30;
+      String tab = tabs.getOrDefault(category, "All");
+      if (ModuleArt.tabbed(category)) {
+         float each = (w - 8) / ModuleArt.TABS.length;
+         for (int i = 0; i < ModuleArt.TABS.length; i++) {
+            String name = ModuleArt.TABS[i];
+            float tx = x + 4 + i * each;
+            boolean current = tab.equals(name);
+            round(tx + 1, top, each - 2, 18, corner(6), current ? accent() : solid(over(tx, top, each, 18) ? HOVER : CARD));
+            // The windows are narrow, so the tabs are icons only.
+            icon(ModuleArt.tabIcon(name), tx + each / 2, top + 9, current ? onAccent() : 0xFF9A9A9A);
+            hit(tx, top, each, 18, () -> {
+               tabs.put(category, name);
+               scroll.offset = 0;
+            });
+         }
+         top += 21;
+         view -= 21;
+      }
       beginScroll(x + 2, top, w - 4, view, scroll);
       float at = top - scroll.offset;
       String query = search.toLowerCase(Locale.ROOT);
       for (Module module : modules(category)) {
          if (!module.getName().toLowerCase(Locale.ROOT).contains(query)) continue;
+         if (query.isEmpty() && ModuleArt.tabbed(category) && !tab.equals("All") && !ModuleArt.group(module).equals(tab)) continue;
          boolean on = module.isEnabled(), expanded = open.equals(module.getName());
          round(x + 4, at, w - 8, 22, corner(7), solid(on ? CARD_ON : over(x + 4, at, w - 8, 22) ? HOVER : CARD));
          if (on) round(x + 4, at + 5, 2, 12, 1, accent());

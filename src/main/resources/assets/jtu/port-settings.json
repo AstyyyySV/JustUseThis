@@ -171,8 +171,8 @@
     "Delay",
     "range",
     [
-     10.0,
-     30.0
+     5.0,
+     20.0
     ],
     "Waits a random time in this range between actions (ms).",
     0.0,
@@ -627,8 +627,8 @@
     "Min Delay",
     "range",
     [
-     30.0,
-     50.0
+     20.0,
+     35.0
     ],
     "Waits a random time in this range between actions (ms).",
     0.0,
@@ -679,7 +679,7 @@
    [
     "Reach",
     "number",
-    2.95,
+    3.0,
     "Attacks within this eye-to-hitbox distance (blocks). Server caps at 3.0.",
     1.0,
     3.0,
@@ -790,7 +790,7 @@
     "range",
     [
      20.0,
-     70.0
+     45.0
     ],
     "Waits a random time in this range before swapping back (ms).",
     0.0,
@@ -848,8 +848,8 @@
     "Delay",
     "range",
     [
-     30.0,
-     50.0
+     25.0,
+     45.0
     ],
     "Waits a random time in this range between actions (ms).",
     0.0,
@@ -1205,10 +1205,7 @@
     "Mode",
     "multi",
     [
-     "Packet",
-     "UUID",
-     "TabList",
-     "Ping"
+     "Packet"
     ],
     "Detects bots by packet order, UUID version, tab-list presence, and sustained zero-ping.",
     [
@@ -1312,7 +1309,7 @@
    [
     "Target Range",
     "number",
-    10.0,
+    12.0,
     "Acquires the nearest valid player within this radius.",
     1.0,
     16.0,
@@ -1375,7 +1372,7 @@
     "range",
     [
      0.0,
-     40.0
+     30.0
     ],
     "Random ms between the anchor place and the safe-cover step.",
     0.0,
@@ -1387,7 +1384,7 @@
     "range",
     [
      20.0,
-     60.0
+     45.0
     ],
     "Random ms between anchor place/cover and glowstone charge.",
     0.0,
@@ -1399,7 +1396,7 @@
     "range",
     [
      20.0,
-     60.0
+     45.0
     ],
     "Random ms between charge and detonate.",
     0.0,
@@ -1796,8 +1793,8 @@
     "Reaction Delay",
     "range",
     [
-     100.0,
-     250.0
+     60.0,
+     140.0
     ],
     "Rolls a random delay in this window (ms) each time a new cart is acquired; the hit only fires once it passes. Aim starts tracking immediately — only the attack waits — so it reads as a human noticing the cart rather than an instant aura.",
     0.0,
@@ -1832,8 +1829,8 @@
     "Attack Delay",
     "range",
     [
-     50.0,
-     150.0
+     40.0,
+     90.0
     ],
     "Rolls a random minimum delay in this window (ms) between consecutive hits — a fixed cadence between attack packets is an aura fingerprint, so the gap is re-rolled after every swing.",
     0.0,
@@ -2344,7 +2341,7 @@
    [
     "Reach",
     "number",
-    2.95,
+    3.0,
     "Attacks within this eye-to-hitbox distance (blocks). Server caps at 3.0.",
     1.0,
     3.0,
@@ -2389,7 +2386,7 @@
     "Cooldown Range",
     "range",
     [
-     88.0,
+     92.0,
      100.0
     ],
     "Rolls a random attack-cooldown threshold in this window each swing (%). Constant thresholds like the old 94% are a KillAura fingerprint — every swing releases at the same charge — so this jitters the release across the window to break the pattern.",
@@ -2427,7 +2424,7 @@
    [
     "On Shielding",
     "select",
-    "Ignore",
+    "Prefer Axe",
     "Ignore = hit through the shield (0.5x dmg, target still guarded). Skip = don't attack while the shield is up. Prefer Axe = silent-swap to a hotbar axe for the disable-shield hit, then auto-restore.",
     [
      "Ignore",
@@ -2440,6 +2437,7 @@
     "multi",
     [
      "Head",
+     "Neck",
      "Chest"
     ],
     "Anatomy regions the attack may aim at. Each enabled region contributes a candidate hitbox point (X/Z clamped to the hitbox like eyeReachTo, Y sliced to that anatomy band); the region whose candidate lands closest to your eye is picked. Head is the default aim vector — a headshot every frame is a Ghost / Vulcan / Grim AimEyeLock correlate — so Chest is on by default alongside Head, and the module can pick whichever gives the tighter angle per attack. Enable Legs / Thighs to open low-angle attacks against sneaking or crouched targets. Empty selection falls back to eye.",
@@ -2847,7 +2845,7 @@
    [
     "Health",
     "number",
-    5.0,
+    8.0,
     "Swaps to a totem at or below this health (HP).",
     1.0,
     20.0,
@@ -3344,7 +3342,7 @@
     "Cooldown",
     "range",
     [
-     80.0,
+     92.0,
      100.0
     ],
     "Fires within this attack-cooldown window (%). 80–100 is the default.",

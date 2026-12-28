@@ -49,7 +49,7 @@ public final class Triggerbot extends PortModule {
             if (sticky == null || !sticky.isAlive() || mc.player.distanceTo(sticky) > num("Sticky Range")) stickyId = -1;
         }
         if (mc.crosshairTarget == null) { clearMiss(); return; }
-        if (bool("Pause In Screen") && mc.currentScreen != null || !mc.isWindowFocused() || mc.player.isUsingItem() || Inv.blocking()) return;
+        if (bool("Pause In Screen") && mc.currentScreen != null || mc.player.isUsingItem() || Inv.blocking()) return;
         if (bool("Require Left Click") && GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), 0) != GLFW.GLFW_PRESS) { clearMiss(); return; }
         Entity spearTarget = null;
         if (missed) {

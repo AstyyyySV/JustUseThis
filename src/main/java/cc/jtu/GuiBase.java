@@ -32,10 +32,10 @@ public abstract class GuiBase extends Screen {
    private static final Style[] FONTS = new Style[OVERSAMPLE.length];
    private static final Set<Integer> corners = new java.util.HashSet<>();
    /** The glyphs in the icon sheets, in sheet order. */
-   private static final int[] GLYPHS = {0xf002, 0xf005, 0xf007, 0xf009, 0xf00d, 0xf013, 0xf05b, 0xf065, 0xf067, 0xf068, 0xf06e, 0xf07a, 0xf07b, 0xf0c7, 0xf0e7, 0xf11c, 0xf13d, 0xf140, 0xf245, 0xf362, 0xf390, 0xf3a5, 0xf3ed, 0xf521, 0xf544, 0xf5d1, 0xf6e3, 0xf70c, 0xf72e};
+   private static final int[] GLYPHS = {0xe001, 0xe002, 0xe003, 0xe004, 0xe005, 0xe006, 0xe007, 0xe008, 0xe009, 0xe00a, 0xe00b, 0xe00c, 0xe00d, 0xe00e, 0xe00f, 0xe010, 0xe011, 0xe012, 0xe013, 0xe014, 0xf002, 0xf005, 0xf007, 0xf009, 0xf00d, 0xf013, 0xf05b, 0xf065, 0xf067, 0xf068, 0xf06e, 0xf07a, 0xf07b, 0xf0c7, 0xf0e7, 0xf11c, 0xf13d, 0xf140, 0xf245, 0xf362, 0xf390, 0xf3a5, 0xf3ed, 0xf521, 0xf544, 0xf5d1, 0xf6e3, 0xf70c, 0xf72e};
    /** Screen pixels per canvas unit. */
    private float pixels = 2.0F;
-   private static final long INTRO_MS = 1800L;
+   private static final long INTRO_MS = 2200L;
    private static boolean introPlayed;
    private static final Set<Setting> openColors = new LinkedHashSet<>();
 
@@ -136,23 +136,54 @@ public abstract class GuiBase extends Screen {
 
    private void intro(float t) {
       float cx = vw() / 2.0F, cy = vh() / 2.0F;
-      round(0, 0, vw(), vh(), 0, 0xF2050505);
-      float grow = ease(t / 0.4F);
-      int size = Math.round(40 + 56 * grow);
-      logo(cx - size / 2.0F, cy - 34 - size / 2.0F, size, (int) (255 * grow));
+      // The whole screen lifts away at the end instead of cutting to the menu.
+      float leave = ease((t - 0.86F) / 0.14F);
+      if (leave > 0.0F) draw();
+      float fade = 1.0F - leave;
+      round(0, 0, vw(), vh(), 0, alpha(0xF6050506, fade));
+
+      // Stars drifting out of the centre.
+      for (int i = 0; i < 46; i++) {
+         float seed = i * 0.6180339F % 1.0F, angle = i * 2.399963F;
+         float way = (seed + t * (0.25F + seed * 0.35F)) % 1.0F;
+         float radius = 34 + way * Math.max(vw(), vh()) * 0.55F;
+         float shine = fade * ease(t / 0.25F) * (1.0F - way) * 0.8F;
+         float size = 0.8F + seed * 1.4F;
+         round(cx + (float) Math.cos(angle) * radius, cy - 30 + (float) Math.sin(angle) * radius * 0.6F, size, size, 1,
+               alpha(0xFFFFFFFF, shine));
+      }
+
+      // Two arcs of dots turning around the logo while it loads.
+      float spin = t * 5.5F, ring = ease((t - 0.08F) / 0.3F);
+      for (int arc = 0; arc < 2; arc++) {
+         for (int i = 0; i < 22; i++) {
+            float a = spin * (arc == 0 ? 1.0F : -0.7F) + i * 0.11F + arc * 3.14159F;
+            float radius = (arc == 0 ? 46 : 55) * (0.7F + 0.3F * ring);
+            round(cx + (float) Math.cos(a) * radius - 1, cy - 34 + (float) Math.sin(a) * radius - 1, 2, 2, 1,
+                  alpha(arc == 0 ? 0xFFFFFFFF : solid(ClickGuiModule.guiStar.getRgb() & 0xFFFFFF), fade * ring * i / 22.0F));
+         }
+      }
+
+      float grow = ease(t / 0.35F);
+      int size = Math.round(30 + 34 * grow + 3 * (float) Math.sin(t * 9.0F));
+      logo(cx - size / 2.0F, cy - 34 - size / 2.0F, size, (int) (255 * grow * fade));
+
       String name = "JustUseThis";
       float x = cx - textWidth(name) * 1.1F;
       for (int i = 0; i < name.length(); i++) {
-         float shown = ease((t - 0.25F - i * 0.025F) / 0.2F);
+         float shown = ease((t - 0.2F - i * 0.022F) / 0.18F) * fade;
          String letter = String.valueOf(name.charAt(i));
-         if (shown > 0.02F) scaled(letter, x, cy + 34 + (1 - shown) * 10, 2.2F, alpha(i < 7 ? TEXT : DIM, shown));
+         if (shown > 0.02F) scaled(letter, x, cy + 40 + (1 - shown) * 12, 2.2F, alpha(i < 7 ? TEXT : DIM, shown));
          x += textWidth(letter) * 2.2F;
       }
-      float load = ease((t - 0.35F) / 0.55F);
-      round(cx - 100, cy + 56, 200, 3, 1, 0xFF222222);
-      round(cx - 100, cy + 56, 200 * load, 3, 1, 0xFFFFFFFF);
-      String step = load < 0.35F ? "LOADING MODULES" : load < 0.8F ? "LOADING CONFIG" : "READY";
-      small(step, cx - textWidth(step) * 0.4F, cy + 70, DIM);
+
+      float load = ease((t - 0.15F) / 0.68F);
+      round(cx - 90, cy + 62, 180, 2, 1, alpha(0xFF232326, fade));
+      round(cx - 90, cy + 62, 180 * load, 2, 1, alpha(0xFFFFFFFF, fade));
+      round(cx - 93 + 180 * load, cy + 60, 6, 6, 3, alpha(0xFFFFFFFF, fade * (load < 1.0F ? 1.0F : 0.0F)));
+      String step = load < 0.3F ? "LOADING MODULES" : load < 0.65F ? "LOADING SCRIPTS" : load < 1.0F ? "LOADING CONFIG" : "READY";
+      String line = step + "  " + Math.round(load * 100) + "%";
+      small(line, cx - textWidth(line) * 0.4F, cy + 78, alpha(DIM, fade));
    }
 
    private static float ease(float t) {
@@ -403,6 +434,8 @@ public abstract class GuiBase extends Screen {
    static List<Module> modules(ModuleCategory category) {
       List<Module> list = new ArrayList<>();
       for (Object module : JtuClient.INSTANCE.getModuleManager().getModulesByCategory(category)) list.add((Module) module);
+      // Favourites come first; the sort is stable, so the rest keeps its order.
+      list.sort(java.util.Comparator.comparing(module -> !favorite(module)));
       return list;
    }
 
@@ -414,8 +447,9 @@ public abstract class GuiBase extends Screen {
 
    static int categoryIcon(ModuleCategory category) {
       return switch (category) {
-         case COMBAT -> 0xf05b;
+         case COMBAT -> 0xe002;
          case KOTH -> 0xf521;
+         case SCRIPTS -> 0xe014;
          case MOVEMENT -> 0xf70c;
          case PLAYER -> 0xf007;
          case RENDER -> 0xf06e;
@@ -425,21 +459,7 @@ public abstract class GuiBase extends Screen {
    }
 
    static int moduleIcon(Module module) {
-      String name = module.getName();
-      if (name.contains("Mace")) return 0xf6e3;
-      if (name.contains("Crystal")) return 0xf3a5;
-      if (name.contains("AI")) return 0xf544;
-      if (name.contains("Shield") || name.contains("Armor") || name.contains("Totem")) return 0xf3ed;
-      if (name.contains("Anchor")) return 0xf13d;
-      if (name.contains("Aim")) return 0xf140;
-      if (name.contains("Gap") || name.contains("Eat")) return 0xf5d1;
-      if (name.contains("Crit")) return 0xf0e7;
-      if (name.contains("Trigger")) return 0xf245;
-      if (name.contains("Strafe") || name.contains("Spacing") || name.contains("Tap")) return 0xf362;
-      if (name.contains("Wind") || name.contains("Pearl")) return 0xf72e;
-      if (name.contains("Cart")) return 0xf07a;
-      if (name.contains("Click Gui")) return 0xf009;
-      return categoryIcon(module.getCategory());
+      return ModuleArt.icon(module);
    }
 
    static boolean favorite(Module module) {
