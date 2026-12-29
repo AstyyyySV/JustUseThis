@@ -5,27 +5,33 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.util.math.MathHelper;
 
 /**
  * ReMace: takes you back up after a smash and down onto the same opponent.
- * Rocket Dive glides back down with the elytra and swaps to the chestplate just before the hit; Free Fall swaps at the
- * top and drops; Wind Charge and Wind Burst use the wind.
+ * Elytra: the elytra goes on and opens in the same tick, rockets climb, then either a glide back down (Dive) with the
+ * chestplate going on just before the hit, or the chestplate at the top and a straight fall (Drop).
+ * The launcher only says where to look ({@link #yaw}/{@link #pitch}); the module turns there silently or visibly.
  */
 public final class MaceLauncher {
-   private enum Stage { IDLE, WIND, EQUIP, TAKEOFF, CLIMB, DIVE, FALL }
+   private enum Stage { IDLE, WIND, OPEN, CLIMB, DIVE, FALL }
 
-   public record Options(int delay, double height, float climbAngle, int maxRockets, int rocketDelay, int timeout,
+   public record Options(double height, float climbAngle, int maxRockets, int rocketDelay, int timeout,
          boolean diveBoost, double hitRange) {}
 
    private static final MinecraftClient mc = MinecraftClient.getInstance();
 
    private Stage stage = Stage.IDLE;
    private LivingEntity chase;
-   private boolean rocketDive;
+   private boolean dive;
    private boolean boosted;
    private boolean swapped;
-   private boolean jumpHeld;
+   private boolean steering;
+   private float yaw;
+   private float pitch;
    private int ticks;
    private int total;
    private int rockets;
@@ -34,14 +40,9 @@ public final class MaceLauncher {
       return stage != Stage.IDLE;
    }
 
-   /** On the way down, without the elytra, ready to hit. */
+   /** On the way down without the elytra, ready to hit. */
    public boolean falling() {
       return stage == Stage.FALL;
-   }
-
-   /** Gliding down at the opponent; the launcher steers. */
-   public boolean gliding() {
-      return stage == Stage.DIVE;
    }
 
    /** True in the tick the elytra came off: the server still counts you as gliding, so a hit would be wasted. */
@@ -49,23 +50,50 @@ public final class MaceLauncher {
       return swapped;
    }
 
-   /** The opponent being chased, whatever the normal range and view limits say. */
    public LivingEntity chase() {
       return chase;
    }
 
-   /** method: "Auto", "Elytra", "Wind Charge" or "Wind Burst"; style: "Rocket Dive" or "Free Fall". */
+   /** Whether this tick asks for a rotation. */
+   public boolean steering() {
+      return steering;
+   }
+
+   public float yaw() {
+      return yaw;
+   }
+
+   public float pitch() {
+      return pitch;
+   }
+
+   public String describe() {
+      return switch (stage) {
+         case WIND -> "Wind charge";
+         case OPEN -> "Opening elytra";
+         case CLIMB -> "Climbing";
+         case DIVE -> "Diving";
+         case FALL -> "Falling";
+         default -> "";
+      };
+   }
+
+   public static boolean canUseElytra() {
+      return Combat.find(Items.FIREWORK_ROCKET) >= 0 && (wearingElytra() || Combat.screenSlot(Items.ELYTRA) >= 0);
+   }
+
+   /** method: "Auto", "Elytra", "Wind Charge" or "Wind Burst"; style: "Dive" or "Drop". */
    public void start(LivingEntity target, String method, String style, boolean hasWindBurst) {
       abort();
-      boolean elytra = Combat.find(Items.FIREWORK_ROCKET) >= 0 && (wearingElytra() || Combat.screenSlot(Items.ELYTRA) >= 0);
+      boolean elytra = canUseElytra();
       if (method.equals("Auto")) method = hasWindBurst ? "Wind Burst" : elytra ? "Elytra" : "Wind Charge";
       chase = target;
-      rocketDive = style.equals("Rocket Dive");
+      dive = style.equals("Dive");
       ticks = total = rockets = 0;
       boosted = false;
       stage = switch (method) {
          case "Wind Burst" -> Stage.FALL;
-         case "Elytra" -> elytra ? Stage.EQUIP : Stage.IDLE;
+         case "Elytra" -> elytra ? Stage.OPEN : Stage.IDLE;
          default -> Combat.find(Items.WIND_CHARGE) >= 0 ? Stage.WIND : Stage.IDLE;
       };
       if (stage == Stage.IDLE) chase = null;
@@ -82,70 +110,65 @@ public final class MaceLauncher {
 
    /** Stops wherever it is and puts the chestplate back if the launcher had the elytra on. */
    public void abort() {
-      if (stage == Stage.TAKEOFF || stage == Stage.CLIMB || stage == Stage.DIVE) equipChestplate();
-      jump(false);
+      if (stage == Stage.CLIMB || stage == Stage.DIVE) equipChestplate();
       stage = Stage.IDLE;
       chase = null;
       swapped = false;
+      steering = false;
    }
 
    public void tick(Options options) {
       swapped = false;
+      steering = false;
       if (stage == Stage.IDLE) return;
       ticks++;
       if (++total > options.timeout() || chase == null || !chase.isAlive()) {
          abort();
          return;
       }
+      float[] to = Combat.rotationTo(chase.getBoundingBox().getCenter());
       switch (stage) {
          case WIND -> {
-            if (ticks <= options.delay()) return;
             if (mc.player.isOnGround()) mc.player.jump();
             Combat.useItem(Items.WIND_CHARGE, 90.0F);
             next(Stage.FALL);
          }
-         case EQUIP -> {
-            if (ticks <= options.delay()) return;
-            if (!wearingElytra() && !Combat.equipChest(Combat.screenSlot(Items.ELYTRA))) {
+         case OPEN -> {
+            look(to[0], -options.climbAngle());
+            if (mc.player.isOnGround()) {
+               mc.player.jump();
+               return;
+            }
+            if (!wearingElytra() && !equipElytra()) {
                abort();
                return;
             }
-            next(Stage.TAKEOFF);
-         }
-         case TAKEOFF -> {
-            if (mc.player.isGliding()) {
-               jump(false);
+            if (mc.player.isGliding() || openElytra()) {
                next(Stage.CLIMB);
-            } else if (ticks > 20) {
+               rocket(options);
+            } else if (ticks > 15) {
+               equipChestplate();
                abort();
-            } else {
-               // A fresh press every other tick: from the ground the first one jumps, the next one opens the elytra.
-               jump(ticks % 2 == 1);
             }
          }
          case CLIMB -> {
-            if (!mc.player.isGliding()) {
+            look(to[0], -options.climbAngle());
+            if (!mc.player.isGliding() && !openElytra()) {
                abort();
                return;
             }
-            mc.player.setPitch(-options.climbAngle());
             boolean high = mc.player.getY() - chase.getY() >= options.height();
-            boolean spent = rockets >= options.maxRockets() && ticks > 8 && mc.player.getVelocity().y < 0.05;
+            boolean spent = rockets >= options.maxRockets() && ticks > 10 && mc.player.getVelocity().y < 0.1;
             if (high || spent) {
-               if (rocketDive) {
+               if (dive) {
                   next(Stage.DIVE);
                } else {
                   equipChestplate();
                   swapped = true;
                   next(Stage.FALL);
                }
-            } else if (rockets < options.maxRockets() && (rockets == 0 || ticks >= options.rocketDelay())) {
-               if (!Combat.useItem(Items.FIREWORK_ROCKET, -options.climbAngle())) {
-                  rockets = options.maxRockets();
-                  return;
-               }
-               rockets++;
-               ticks = 1;
+            } else if (rockets < options.maxRockets() && ticks >= options.rocketDelay()) {
+               rocket(options);
             }
          }
          case DIVE -> {
@@ -153,31 +176,39 @@ public final class MaceLauncher {
                abort();
                return;
             }
-            var centre = chase.getBoundingBox().getCenter();
-            Combat.turn(centre, 25.0F);
+            look(to[0], to[1]);
             double distance = Combat.reach(chase);
             double speed = mc.player.getVelocity().length();
-            float[] to = Combat.rotationTo(centre);
-            if (options.diveBoost() && !boosted && distance > 16.0 && to[1] > 35.0F) {
-               Combat.useItem(Items.FIREWORK_ROCKET, mc.player.getPitch());
+            if (options.diveBoost() && !boosted && distance > 18.0 && to[1] > 35.0F
+                  && Math.abs(MathHelper.wrapDegrees(to[0] - SilentRotation.yaw())) < 10.0F) {
+               Combat.useItem(Items.FIREWORK_ROCKET, to[1]);
                boosted = true;
             }
-            // Swap early enough that the next tick is still inside hit range.
-            if (distance <= options.hitRange() + speed * 2.0) {
+            // Take the elytra off early enough that the next tick is still inside hit range.
+            if (distance <= options.hitRange() + speed * 1.6) {
                equipChestplate();
                swapped = true;
                next(Stage.FALL);
             }
          }
          case FALL -> {
-            if (mc.player.isOnGround() && ticks > 10) abort();
+            look(to[0], to[1]);
+            if (mc.player.isOnGround() && ticks > 8) abort();
          }
          default -> {}
       }
    }
 
-   public static boolean wearingElytra() {
-      return mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+   private void rocket(Options options) {
+      if (Combat.useItem(Items.FIREWORK_ROCKET, -options.climbAngle())) rockets++;
+      else rockets = options.maxRockets();
+      ticks = 1;
+   }
+
+   private void look(float toYaw, float toPitch) {
+      yaw = toYaw;
+      pitch = toPitch;
+      steering = true;
    }
 
    private void next(Stage following) {
@@ -185,27 +216,42 @@ public final class MaceLauncher {
       ticks = 0;
    }
 
-   private void jump(boolean pressed) {
-      if (pressed) {
-         mc.options.jumpKey.setPressed(true);
-         jumpHeld = true;
-      } else if (jumpHeld) {
-         Keys.release(mc.options.jumpKey);
-         jumpHeld = false;
-      }
+   /** Starts gliding without going through the jump key, the same way the game does it. */
+   private static boolean openElytra() {
+      if (!mc.player.checkGliding()) return false;
+      mc.player.networkHandler.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+      return true;
+   }
+
+   public static boolean wearingElytra() {
+      return mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+   }
+
+   private static boolean equipElytra() {
+      return equip(Combat.screenSlot(Items.ELYTRA));
    }
 
    /** Takes the elytra off: the mace only smashes when you are not gliding. */
-   private void equipChestplate() {
+   private static void equipChestplate() {
       if (!wearingElytra()) return;
       for (int slot = 0; slot < 36; slot++) {
          ItemStack stack = mc.player.getInventory().getStack(slot);
          if (stack.isIn(ItemTags.CHEST_ARMOR) && !stack.isOf(Items.ELYTRA)) {
-            Combat.equipChest(slot < 9 ? 36 + slot : slot);
+            equip(slot < 9 ? 36 + slot : slot);
             return;
          }
       }
       int empty = mc.player.getInventory().getEmptySlot();
-      if (empty >= 0) Combat.equipChest(empty < 9 ? 36 + empty : empty);
+      if (empty >= 0) equip(empty < 9 ? 36 + empty : empty);
+   }
+
+   /** Swaps the chest slot with that inventory screen slot; a single click when it is in the hotbar. */
+   private static boolean equip(int screenSlot) {
+      if (screenSlot < 0 || mc.player.currentScreenHandler != mc.player.playerScreenHandler) return false;
+      if (screenSlot >= 36) {
+         mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, 6, screenSlot - 36, SlotActionType.SWAP, mc.player);
+         return true;
+      }
+      return Combat.equipChest(screenSlot);
    }
 }

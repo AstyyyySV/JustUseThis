@@ -448,7 +448,6 @@ public abstract class GuiBase extends Screen {
    static int categoryIcon(ModuleCategory category) {
       return switch (category) {
          case COMBAT -> 0xe002;
-         case KOTH -> 0xf521;
          case SCRIPTS -> 0xe014;
          case MOVEMENT -> 0xf70c;
          case PLAYER -> 0xf007;

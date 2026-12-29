@@ -41,7 +41,6 @@ public class WorldRendererMixin {
 
          try {
             JtuClient.INSTANCE.getJtuEventBus().post(new Render3DEvent(new MatrixStack(), cameraPos, tickProgress));
-            dev.koth.combat.Port.renderWorld(tickProgress);
          } finally {
             try {
                Render3D.updateState11();

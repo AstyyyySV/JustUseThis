@@ -16,7 +16,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 
-/** Pvp InventoryUtil + InventoryUtil2 (hotbar, slots and vanilla interactions). */
+/** Hotbar, inventory slots and vanilla interactions. */
 public final class Inv {
     private static final MinecraftClient mc = MinecraftClient.getInstance();
     private Inv() {}
@@ -52,15 +52,10 @@ public final class Inv {
 
     // ---- hotbar ------------------------------------------------------------------------------
     public static int selected() { return mc.player.getInventory().getSelectedSlot(); }
-    /**
-     * Holds a hotbar slot. A ported module only gets it when no stronger module owns the hotbar (see {@link Hotbar});
-     * returns whether the slot is held now.
-     */
+    /** Holds a hotbar slot; returns whether it is held now. */
     public static boolean select(int slot) {
         if (slot < 0 || slot > 8) return false;
-        int now = selected();
-        if (!Hotbar.claim(slot, now)) return false;
-        if (slot != now) mc.player.getInventory().setSelectedSlot(slot);
+        if (slot != selected()) mc.player.getInventory().setSelectedSlot(slot);
         return true;
     }
     /** Sends the selected hotbar slot to the server immediately (syncSelectedSlot). */
@@ -134,23 +129,16 @@ public final class Inv {
     // ---- interactions (InventoryUtil2) -------------------------------------------------------
     public static boolean interactBlock(BlockHitResult hit) { return interactBlock(hit, Hand.MAIN_HAND); }
     public static boolean interactBlock(BlockHitResult hit, Hand hand) {
-        if (Hotbar.blocked()) return false;
         ActionResult result = mc.interactionManager.interactBlock(mc.player, hand, hit);
-        if (!mc.player.isSpectator()) Rotations.acted();
         if (result.isAccepted()) { mc.player.swingHand(hand); return true; }
         return false;
     }
     public static void attack(Entity target) {
-        if (Hotbar.blocked()) return;
-        // With Displace on, a hit on the crosshair entity goes through it like a real click (it may delay and redirect it).
         mc.interactionManager.attackEntity(mc.player, target);
         mc.player.swingHand(Hand.MAIN_HAND);
-        Rotations.acted();
     }
     public static boolean use(Hand hand) {
-        if (Hotbar.blocked()) return false;
         ActionResult result = mc.interactionManager.interactItem(mc.player, hand);
-        if (!mc.player.isSpectator()) Rotations.acted();
         if (result.isAccepted()) { mc.player.swingHand(Hand.MAIN_HAND); return true; }
         return false;
     }

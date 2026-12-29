@@ -38,6 +38,5 @@ public class ModuleCategorySwitchMap {
          intArray[ModuleCategory.CONFIG.ordinal()] = 7;
       } catch (NoSuchFieldError failure7) {
       }
-      intArray[ModuleCategory.KOTH.ordinal()] = 8;
    }
 }

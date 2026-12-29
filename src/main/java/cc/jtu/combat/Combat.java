@@ -193,10 +193,15 @@ public final class Combat {
       mc.player.setPitch(MathHelper.clamp(mc.player.getPitch() + MathHelper.clamp(pitch, -maxDegrees, maxDegrees), -90.0F, 90.0F));
    }
 
-   /** True when the target's raised shield is turned towards us. */
+   /**
+    * True when the target's raised shield would stop a hit from here. Like the server: head yaw only, and someone right
+    * above still counts as in front.
+    */
    public static boolean shieldFacesUs(LivingEntity target) {
-      Vec3d look = target.getRotationVector();
+      double yaw = Math.toRadians(target.getHeadYaw());
       double dx = mc.player.getX() - target.getX(), dz = mc.player.getZ() - target.getZ();
-      return look.x * dx + look.z * dz > 0.0;
+      double length = Math.sqrt(dx * dx + dz * dz);
+      if (length < 0.3) return true;
+      return (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / length >= -0.05;
    }
 }

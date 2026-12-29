@@ -2,7 +2,6 @@ package cc.jtu;
 
 public enum ModuleCategory {
    COMBAT("Combat"),
-   KOTH("Arsenal"),
    MOVEMENT("Movement"),
    PLAYER("Player"),
    RENDER("Render"),
@@ -18,7 +17,7 @@ public enum ModuleCategory {
    }
 
    private static ModuleCategory[] computeModuleCategoryArray() {
-      ModuleCategory[] moduleCategoryArray = new ModuleCategory[8];
+      ModuleCategory[] moduleCategoryArray = new ModuleCategory[7];
 
       moduleCategoryArray[0] = COMBAT;
       moduleCategoryArray[1] = MOVEMENT;
@@ -31,7 +30,6 @@ public enum ModuleCategory {
       moduleCategoryArray[5] = CLIENT;
 
       moduleCategoryArray[6] = CONFIG;
-      moduleCategoryArray[7] = KOTH;
       return moduleCategoryArray;
    }
 

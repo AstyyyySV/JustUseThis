@@ -51,7 +51,7 @@ final class ModuleArt {
 
    /** Only the two fighting categories are split into tabs. */
    static boolean tabbed(ModuleCategory category) {
-      return category == ModuleCategory.COMBAT || category == ModuleCategory.KOTH;
+      return category == ModuleCategory.COMBAT;
    }
 
    static String group(Module module) {

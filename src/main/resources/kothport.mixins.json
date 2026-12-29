@@ -4,22 +4,9 @@
  "compatibilityLevel": "JAVA_21",
  "client": [
   "ClientConnectionMixin",
-  "ClientPlayNetworkHandlerMixin",
-  "ClientPlayerEntityMixin",
-  "ClientPlayerInteractionManagerMixin",
-  "EntityMixin",
   "GameMenuScreenMixin",
-  "GameRendererAccessor",
-  "GameRendererMixin",
-  "HandledScreenAccessor",
-  "InGameHudMixin",
   "InteractionManagerAccessor",
-  "KeyboardMixin",
-  "LivingEntityMixin",
-  "MinecraftClientMixin",
-  "MouseAccessor",
-  "PlayerEntityMixin",
-  "PortMouseMixin"
+  "SilentRotationMixin"
  ],
  "injectors": {
   "defaultRequire": 1

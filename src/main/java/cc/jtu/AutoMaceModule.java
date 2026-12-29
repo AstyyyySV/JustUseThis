@@ -3,11 +3,11 @@ package cc.jtu;
 import cc.jtu.combat.AimController;
 import cc.jtu.combat.Combat;
 import cc.jtu.combat.MaceLauncher;
+import cc.jtu.combat.SilentRotation;
 import cc.jtu.event.impl.player.TickEvent;
 import cc.jtu.event.impl.render.Render2DEvent;
 import cc.jtu.event.impl.render.Render3DEvent;
 import dev.koth.combat.Inv;
-import java.util.concurrent.ThreadLocalRandom;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.block.Blocks;
 import net.minecraft.enchantment.Enchantments;
@@ -23,16 +23,15 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Mace combat: aims while you fall, swaps to the best mace and smashes, breaks or drains shields, and can launch you
- * again for a second hit (ReMace). On servers where you are not an operator it only attacks mobs and plugin NPCs.
- * All state belongs to one fight: it is dropped as soon as the target dies or leaves, so nothing carries over.
+ * Mace combat. While you fall it aims (silently by default), swaps to the best mace and smashes; deals with shields
+ * (stun slam, drain or wait) and can send you back up for another hit (ReMace).
  */
 public class AutoMaceModule extends Module implements AttackInputBlocker {
    // Targets
    private final ChoiceSetting targets = new ChoiceSetting("Targets", "Players + Mobs", "Players", "Players + Mobs", "All");
    private final ChoiceSetting priority = new ChoiceSetting("Priority", "Nearest", "Nearest", "Angle", "Health");
-   private final DoubleSetting aimRange = new DoubleSetting("Aim Range", 3.0, 16.0, 8.0, 0.5);
-   private final DoubleSetting hitRange = new DoubleSetting("Hit Range", 2.5, 6.0, 3.0, 0.1);
+   private final DoubleSetting aimRange = new DoubleSetting("Aim Range", 3.0, 24.0, 10.0, 0.5);
+   private final DoubleSetting hitRange = new DoubleSetting("Hit Range", 2.5, 3.0, 3.0, 0.1);
    private final DoubleSetting fov = new DoubleSetting("FOV", 10.0, 360.0, 360.0, 5.0);
    private final BooleanSetting throughWalls = new BooleanSetting("Through Walls", false);
    private final BooleanSetting ignoreFriends = new BooleanSetting("Ignore Friends", true);
@@ -40,89 +39,76 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    // Trigger
    private final ChoiceSetting trigger = new ChoiceSetting("Trigger", "Automatic", "Automatic", "Crosshair", "Hold Attack");
    private final ChoiceSetting requireWeapon = new ChoiceSetting("Require In Hand", "Weapon", "Anything", "Weapon", "Mace");
-   private final DoubleSetting minFall = new DoubleSetting("Min Fall Distance", 0.0, 10.0, 1.6, 0.1);
-   private final DoubleSetting cooldown = new DoubleSetting("Cooldown (ms)", 0.0, 2000.0, 250.0, 10.0);
-   private final DoubleRangeSetting reaction = new DoubleRangeSetting("Reaction (ticks)", 0.0, 10.0, 0.0, 0.0, 1.0);
-   private final DoubleSetting hitChance = new DoubleSetting("Hit Chance (%)", 0.0, 100.0, 100.0, 1.0);
+   private final DoubleSetting minHeight = new DoubleSetting("Min Height Above Target", 1.0, 10.0, 3.0, 0.5);
+   private final DoubleSetting minFall = new DoubleSetting("Min Fall Distance", 1.5, 10.0, 1.6, 0.1);
+   private final DoubleSetting cooldown = new DoubleSetting("Cooldown (ms)", 0.0, 2000.0, 200.0, 10.0);
    // Aim
-   private final ChoiceSetting aimMode = new ChoiceSetting("Aim Mode", "Smooth", "Smooth", "Instant", "Silent");
-   private final DoubleSetting aimSpeed = new DoubleSetting("Aim Speed (deg/s)", 30.0, 1440.0, 720.0, 10.0);
+   private final ChoiceSetting aimMode = new ChoiceSetting("Aim Mode", "Silent", "Silent", "Smooth", "Instant");
+   private final DoubleSetting aimSpeed = new DoubleSetting("Aim Speed (deg/s)", 180.0, 3600.0, 1800.0, 60.0);
+   private final ChoiceSetting aimStyle = new ChoiceSetting("Aim Style", "Clean", AimController.STYLES);
    private final DoubleSetting smoothness = new DoubleSetting("Smoothness", 1.0, 10.0, 4.0, 0.5);
    private final ChoiceSetting aimPoint = new ChoiceSetting("Aim Point", "Body", "Head", "Body", "Feet");
    private final DoubleSetting predict = new DoubleSetting("Predict (ticks)", 0.0, 10.0, 2.0, 0.5);
    private final BooleanSetting airSteer = new BooleanSetting("Air Steering", true);
-   private final ChoiceSetting aimStyle = new ChoiceSetting("Aim Style", "Clean", AimController.STYLES);
-   private final BooleanSetting aimRising = new BooleanSetting("Aim While Rising", true);
    private final BooleanSetting showTarget = new BooleanSetting("Show Target Ring", true);
-   private final ColorSetting ringColor = new ColorSetting("Ring Color", 0x8B6CFF);
+   private final ColorSetting ringColor = new ColorSetting("Ring Color", 0xF4F4F2);
    // Mace
    private final ChoiceSetting maceChoice = new ChoiceSetting("Mace Choice", "Auto", "Auto", "Density", "Breach", "First");
    private final DoubleSetting densityHeight = new DoubleSetting("Density Height", 1.0, 30.0, 7.0, 0.5);
    private final BooleanSetting swapBack = new BooleanSetting("Swap Back", true);
-   private final DoubleSetting swapBackDelay = new DoubleSetting("Swap Back Delay (ticks)", 0.0, 10.0, 1.0, 1.0);
    // Shield
    private final ChoiceSetting shieldMode = new ChoiceSetting("Shield", "Stun Slam", "Stun Slam", "Shield Drain", "Wait", "Ignore");
    private final BooleanSetting checkFacing = new BooleanSetting("Shield Facing Check", true);
-   private final DoubleSetting slamDelay = new DoubleSetting("Stun Slam Delay (ticks)", 0.0, 5.0, 0.0, 1.0);
-   private final DoubleSetting slamChance = new DoubleSetting("Stun Slam Chance (%)", 0.0, 100.0, 100.0, 1.0);
+   private final DoubleSetting slamDelay = new DoubleSetting("Stun Slam Delay (ticks)", 0.0, 4.0, 1.0, 1.0);
+   private final DoubleSetting slamRetries = new DoubleSetting("Stun Slam Retries", 0.0, 4.0, 2.0, 1.0);
    private final DoubleSetting drainHits = new DoubleSetting("Drain Hits Per Tick", 1.0, 20.0, 5.0, 1.0);
    // ReMace
-   private final BooleanSetting reMace = new BooleanSetting("ReMace", false);
+   private final BooleanSetting reMace = new BooleanSetting("ReMace", true);
    private final ChoiceSetting reMethod = new ChoiceSetting("ReMace Method", "Auto", "Auto", "Elytra", "Wind Charge", "Wind Burst");
-   private final DoubleSetting reDelay = new DoubleSetting("ReMace Delay (ticks)", 0.0, 20.0, 2.0, 1.0);
-   private final DoubleSetting reHeight = new DoubleSetting("ReMace Height", 4.0, 60.0, 18.0, 1.0);
-   private final DoubleSetting climbPitch = new DoubleSetting("ReMace Climb Angle", 45.0, 90.0, 82.0, 1.0);
+   private final ChoiceSetting reStyle = new ChoiceSetting("Elytra Style", "Dive", "Dive", "Drop");
+   private final DoubleSetting reHeight = new DoubleSetting("ReMace Height", 4.0, 60.0, 14.0, 1.0);
+   private final DoubleSetting climbPitch = new DoubleSetting("ReMace Climb Angle", 45.0, 90.0, 84.0, 1.0);
    private final DoubleSetting maxRockets = new DoubleSetting("ReMace Max Rockets", 1.0, 6.0, 2.0, 1.0);
-   private final DoubleSetting rocketDelay = new DoubleSetting("Rocket Delay (ticks)", 4.0, 40.0, 14.0, 1.0);
-   private final DoubleSetting reChain = new DoubleSetting("ReMace Max Chain", 1.0, 20.0, 5.0, 1.0);
+   private final DoubleSetting rocketDelay = new DoubleSetting("Rocket Delay (ticks)", 4.0, 40.0, 12.0, 1.0);
+   private final DoubleSetting reChain = new DoubleSetting("ReMace Max Chain", 1.0, 50.0, 10.0, 1.0);
    private final DoubleSetting reTimeout = new DoubleSetting("ReMace Time Limit (s)", 3.0, 20.0, 10.0, 1.0);
-
-   private final ChoiceSetting reStyle = new ChoiceSetting("Elytra Style", "Rocket Dive", "Rocket Dive", "Free Fall");
    private final BooleanSetting diveBoost = new BooleanSetting("Dive Rocket Boost", true);
    private final BooleanSetting glideAssist = new BooleanSetting("Elytra Dive Assist", true);
-   private final DoubleSetting diveRange = new DoubleSetting("Dive Assist Range", 8.0, 64.0, 32.0, 1.0);
-   private final BooleanSetting counter = new BooleanSetting("Counter Aim When Hit", false);
-   private final BooleanSetting counterJump = new BooleanSetting("Counter Jump", true);
-   private final DoubleSetting counterFall = new DoubleSetting("Counter Min Fall", 0.3, 2.0, 0.9, 0.1);
+   // Other
+   private final BooleanSetting counter = new BooleanSetting("Counter When Hit", false);
    private final BooleanSetting crystalSafety = new BooleanSetting("Crystal Safety (Breach)", true);
-   private final DoubleSetting safetyHeight = new DoubleSetting("Safety Fall Height", 2.0, 30.0, 5.0, 0.5);
-   private final DoubleSetting minHeight = new DoubleSetting("Min Height Above Target", 1.0, 10.0, 3.0, 0.5);
-   /** The target this jump or fall has been high enough over; cleared on landing. */
-   private LivingEntity armed;
+
    private final AimController spring = new AimController();
-   private LivingEntity counterTarget;
-   private int counterTicks;
-   private int lastHurt;
-   private boolean counterJumped;
    private final MaceLauncher launcher = new MaceLauncher();
 
    private LivingEntity target;
-   private LivingEntity struck;
+   /** The target this jump or fall has been high enough over; cleared on landing. */
+   private LivingEntity armed;
+   private LivingEntity counterTarget;
+   private int counterTicks;
+   private int lastHurt;
+   // Stun slam: ticks until the mace follows the axe, then ticks to see whether it landed.
+   private int stunTicks = -1;
+   private int verifyTicks = -1;
+   private int retries;
+   private float healthBefore;
    private int previousSlot = -1;
    private int restoreTicks;
-   private int slamTicks = -1;
-   private int inRangeTicks;
-   private int neededTicks;
    private long lastHit;
    private int chain;
    private boolean pressedForward;
    private String status = "";
-   private String skipped;
 
    public AutoMaceModule() {
-      this("Auto Mace", "Smash, stun slam, shield drain and ReMace (servers: NPCs/mobs).", ModuleCategory.COMBAT);
-   }
-
-   protected AutoMaceModule(String name, String description, ModuleCategory category) {
-      super(name, description, category);
+      super("Auto Mace", "Silent aim, stun slam, shield drain and ReMace (your world, OP or NPC-only servers).",
+            ModuleCategory.COMBAT);
       addSettings(targets, priority, aimRange, hitRange, fov, throughWalls, ignoreFriends, ignoreInvisible,
-            trigger, requireWeapon, minFall, cooldown, reaction, hitChance,
-            aimMode, aimSpeed, smoothness, aimPoint, predict, airSteer, aimStyle, aimRising, showTarget, ringColor,
-            maceChoice, densityHeight, swapBack, swapBackDelay,
-            shieldMode, checkFacing, slamDelay, slamChance, drainHits,
-            reMace, reMethod, reDelay, reHeight, climbPitch, maxRockets, rocketDelay, reChain, reTimeout,
-            reStyle, diveBoost, glideAssist, diveRange,
-            counter, counterJump, counterFall, crystalSafety, safetyHeight, minHeight);
+            trigger, requireWeapon, minHeight, minFall, cooldown,
+            aimMode, aimSpeed, aimStyle, smoothness, aimPoint, predict, airSteer, showTarget, ringColor,
+            maceChoice, densityHeight, swapBack,
+            shieldMode, checkFacing, slamDelay, slamRetries, drainHits,
+            reMace, reMethod, reStyle, reHeight, climbPitch, maxRockets, rocketDelay, reChain, reTimeout, diveBoost,
+            glideAssist, counter, crystalSafety);
    }
 
    @Override
@@ -139,9 +125,8 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
 
    @Override
    public boolean shouldBlockAttackInput() {
-      if (!cc.jtu.combat.Access.allowed()) return false;
-      // Only while a queued stun slam is running, so manual hits keep working the rest of the time.
-      return isEnabled() && slamTicks >= 0;
+      // Only while a stun slam is running, so manual hits keep working the rest of the time.
+      return isEnabled() && stunTicks >= 0 && cc.jtu.combat.Access.allowed();
    }
 
    /** Short text for the HUD: what it is doing, or why it is not attacking. */
@@ -155,19 +140,14 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
          restoreSlot();
          launcher.abort();
       }
+      SilentRotation.clear();
       releaseForward();
       spring.reset();
-      target = null;
-      struck = null;
+      target = armed = counterTarget = null;
+      stunTicks = verifyTicks = -1;
+      retries = restoreTicks = counterTicks = chain = 0;
       previousSlot = -1;
-      restoreTicks = 0;
-      slamTicks = -1;
-      inRangeTicks = 0;
       lastHit = 0L;
-      chain = 0;
-      counterTarget = null;
-      counterTicks = 0;
-      armed = null;
       CombatActionCoordinator.updateState();
    }
 
@@ -183,99 +163,67 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    }
 
    private void tick() {
-      // Both copies of the module would fight over the hotbar.
-      if (this instanceof KothAutoMaceModule && combatCopyEnabled()) {
-         status = "";
-         return;
-      }
       if (!usable()) {
          if (launcher.active() || previousSlot >= 0 || target != null) reset();
          status = "";
          return;
       }
-      if (gone(struck) || gone(target)) reset();
-      if (restoreTicks > 0 && --restoreTicks == 0) restoreSlot();
+      if (gone(target) || gone(launcher.chase())) reset();
+      if (restoreTicks > 0 && --restoreTicks == 0 && stunTicks < 0 && verifyTicks < 0) restoreSlot();
+      if (mc.player.isOnGround() && !launcher.active()) chain = 0;
 
-      if (slamTicks >= 0) {
-         if (slamTicks-- == 0) {
-            if (target != null && Combat.reach(target) <= hitRange.getValue() + 0.5) smash(1);
-            else scheduleRestore();
-         }
+      // While ReMace or a stun slam is running it stays on the same opponent.
+      boolean locked = launcher.active() || stunTicks >= 0 || verifyTicks >= 0;
+      if (!locked || target == null) target = launcher.active() ? launcher.chase() : findTarget();
+      watchForHits();
+      if (counterTarget != null && !locked) target = counterTarget;
+      updateArmed();
+
+      launcher.tick(new MaceLauncher.Options(reHeight.getValue(), climbPitch.floatValue(), maxRockets.intValue(),
+            rocketDelay.intValue(), (int) (reTimeout.getValue() * 20.0), diveBoost.isOn(), hitRange.getValue()));
+      glideDive();
+      aimTick();
+
+      if (stunTicks >= 0) {
+         followStun();
          return;
       }
-
-      // While ReMace is running it stays on the same opponent, however far up it takes you.
-      target = launcher.active() && !gone(launcher.chase()) ? launcher.chase() : findTarget();
-      watchForHits();
-      if (counterTarget != null && !launcher.active()) target = counterTarget;
-      updateArmed();
-      manualHit();
-      glideDive();
-      launcher.tick(new MaceLauncher.Options(reDelay.intValue(), reHeight.getValue(), climbPitch.floatValue(),
-            maxRockets.intValue(), rocketDelay.intValue(), (int) (reTimeout.getValue() * 20.0), diveBoost.isOn(),
-            hitRange.getValue()));
+      if (verifyTicks >= 0) {
+         verify();
+         return;
+      }
       if (launcher.justSwapped()) {
-         status = "Swapped, striking";
+         status = "Elytra off, striking";
          return;
       }
       if (launcher.active() && !launcher.falling()) {
          releaseForward();
-         status = launcher.gliding() ? "Diving" : "Launching";
+         status = launcher.describe();
          return;
       }
-      if (mc.player.isOnGround() && !launcher.active()) chain = 0;
-
       if (target == null || !canSmash()) {
          if (!launcher.falling()) {
             releaseForward();
             CombatActionCoordinator.updateState();
          }
-         inRangeTicks = 0;
          if (pickMace() < 0) status = "No mace in hotbar";
-         else if (target != null) status = armed == target ? "Target locked, fall to smash"
-               : "Get " + minHeight.getValue() + " blocks above the target";
-         else status = skipped != null ? skipped : "No target nearby";
-         return;
-      }
-      if (crystalRisk() && breachSlot() < 0) {
-         status = "Crystal safety: needs a Breach mace";
-         inRangeTicks = 0;
+         else if (target == null) status = "No target nearby";
+         else status = armed == target ? "Locked, fall to smash" : "Get " + minHeight.getValue() + " blocks above";
          return;
       }
       CombatActionCoordinator.checkCondition2();
       steer();
-      if (aimMode.equals("Instant")) Combat.turn(point(target, 1.0F), 360.0F);
-
       if (Combat.reach(target) > hitRange.getValue()) {
          status = "Out of reach";
-         inRangeTicks = 0;
          return;
       }
       if (!triggered()) {
          status = "Waiting for Trigger / Require In Hand";
-         inRangeTicks = 0;
          return;
       }
-      status = "Ready";
-      if (inRangeTicks++ == 0) {
-         int low = (int) DoubleRangeSetting.getLowerValue(reaction);
-         int high = (int) DoubleRangeSetting.getUpperValue(reaction);
-         neededTicks = ThreadLocalRandom.current().nextInt(low, Math.max(low, high) + 1);
-      }
-      // A dive gives only a tick or two, so it skips the reaction delay.
-      if (!launcher.falling() && counterTarget == null && inRangeTicks <= neededTicks || System.currentTimeMillis() - lastHit < cooldown.getValue()) return;
-      if (ThreadLocalRandom.current().nextDouble(100.0) >= hitChance.getValue()) {
-         lastHit = System.currentTimeMillis();
-         return;
-      }
+      if (System.currentTimeMillis() - lastHit < cooldown.getValue()) return;
+      retries = slamRetries.intValue();
       strike();
-   }
-
-   private static boolean combatCopyEnabled() {
-      for (Object module : JtuClient.INSTANCE.getModuleManager().getModules()) {
-         if (module instanceof AutoMaceModule auto && !(module instanceof KothAutoMaceModule) && auto.isEnabled()) return true;
-      }
-      return false;
    }
 
    private boolean gone(LivingEntity entity) {
@@ -288,113 +236,104 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
             && mc.player.isAlive() && !mc.player.isSpectator();
    }
 
-   // ---- Counter attack and safety -----------------------------------------------------------
-
-   /** Being hit on the ground: turn to whoever did it and hit back, even from a hop of one block. */
-   private void watchForHits() {
-      int hurt = mc.player.hurtTime;
-      if (counter.isOn() && hurt > lastHurt && pickMace() >= 0 && !launcher.active()) {
-         LivingEntity by = attacker();
-         if (by != null) {
-            counterTarget = by;
-            counterTicks = 40;
-            counterJumped = false;
-         }
-      }
-      lastHurt = hurt;
-      if (counterTicks > 0) counterTicks--;
-      if (counterTicks == 0 || gone(counterTarget)) counterTarget = null;
-      if (counterTarget != null && counterJump.isOn() && !counterJumped && mc.player.isOnGround() && hurt < 8
-            && Combat.reach(counterTarget) <= 4.5) {
-         mc.player.jump();
-         counterJumped = true;
-      }
-   }
-
-   private LivingEntity attacker() {
-      var source = mc.player.getRecentDamageSource();
-      if (source != null && source.getAttacker() instanceof LivingEntity living && living != mc.player && reject(living) == null) {
-         return living;
-      }
-      LivingEntity near = findTarget();
-      return near != null && Combat.reach(near) <= 6.0 ? near : null;
-   }
-
-   /** Carrying crystals, high above someone with no obsidian around: a long density smash leaves you open to being blown up. */
-   private boolean crystalRisk() {
-      if (!crystalSafety.isOn() || target == null || Combat.find(Items.END_CRYSTAL) < 0
-            || mc.player.fallDistance < safetyHeight.getValue()) return false;
-      BlockPos feet = target.getBlockPos();
-      for (BlockPos pos : BlockPos.iterate(feet.add(-3, -2, -3), feet.add(3, 1, 3))) {
-         if (mc.world.getBlockState(pos).isOf(Blocks.OBSIDIAN)) return false;
-      }
-      return true;
-   }
-
-   private int breachSlot() {
-      for (int slot = 0; slot < 9; slot++) {
-         ItemStack stack = mc.player.getInventory().getStack(slot);
-         if (stack.isOf(Items.MACE) && Inv.level(stack, Enchantments.BREACH) > 0) return slot;
-      }
-      return -1;
-   }
-
    // ---- Attack ------------------------------------------------------------------------------
 
+   private boolean shielded() {
+      return target.isBlocking() && (!checkFacing.isOn() || Combat.shieldFacesUs(target));
+   }
+
    private void strike() {
-      boolean shielded = target.isBlocking() && (!checkFacing.isOn() || Combat.shieldFacesUs(target));
-      if (!shielded || shieldMode.equals("Ignore")) {
-         smash(1);
-      } else if (shieldMode.equals("Shield Drain")) {
-         // Blocked smashes keep the fall distance, so every one of them wears the shield down.
-         smash(drainHits.intValue());
-      } else if (shieldMode.equals("Stun Slam") && ThreadLocalRandom.current().nextDouble(100.0) < slamChance.getValue()) {
-         int axe = Combat.findAxe();
-         if (axe < 0) {
-            status = "Shield up and no axe";
-            return;
+      if (!shielded() || shieldMode.equals("Ignore")) {
+         if (smash(1)) startReMace();
+         return;
+      }
+      switch (shieldMode.getSelected()) {
+         case "Shield Drain" -> {
+            // Blocked smashes keep the fall distance, so every one of them wears the shield down.
+            smash(drainHits.intValue());
+            lastHit = 0L;
+            status = "Draining shield";
          }
-         // An axe hit disables the shield at any charge, so the mace can follow immediately.
-         hold(axe);
-         Combat.attack(target);
-         lastHit = System.currentTimeMillis();
-         if (slamDelay.getValue() < 1.0) smash(1);
-         else slamTicks = slamDelay.intValue() - 1;
-      } else {
-         status = "Waiting for shield";
+         case "Stun Slam" -> axeHit();
+         default -> {
+            status = "Waiting for the shield to drop";
+            // About to land with the shield still up: go back up instead of wasting the dive.
+            if (reMace.isOn() && groundClose()) startReMace();
+         }
       }
    }
 
-   private void smash(int hits) {
-      int mace = crystalRisk() ? breachSlot() : pickMace();
-      if (mace < 0 || target == null) {
+   /** The axe disables the shield at any charge; the mace follows after the delay. */
+   private void axeHit() {
+      int axe = Combat.findAxe();
+      if (axe < 0) {
+         status = "Shield up and no axe in hotbar";
+         return;
+      }
+      hold(axe);
+      healthBefore = target.getHealth() + target.getAbsorptionAmount();
+      Combat.attack(target);
+      lastHit = System.currentTimeMillis();
+      status = "Stun slam";
+      stunTicks = slamDelay.intValue();
+      if (stunTicks == 0) followStun();
+   }
+
+   private void followStun() {
+      if (stunTicks > 0) {
+         stunTicks--;
+         return;
+      }
+      stunTicks = -1;
+      if (target == null || mc.player.isOnGround()) {
          scheduleRestore();
          return;
       }
-      boolean blocked = target.isBlocking() && hits > 1;
-      hold(mace);
-      struck = target;
-      for (int i = 0; i < hits; i++) Combat.attack(target);
-      lastHit = System.currentTimeMillis();
-      inRangeTicks = 0;
-      scheduleRestore();
-      if (!blocked) startReMace();
+      // The server allows a little more than the client reach, and a falling player moves fast.
+      if (Combat.reach(target) > hitRange.getValue() + 0.75 || !smash(1)) {
+         scheduleRestore();
+         return;
+      }
+      verifyTicks = 4;
    }
 
-   /** A hit you do yourself with the mace also starts ReMace. */
-   private void manualHit() {
-      if (launcher.active() && !launcher.falling()) return;
-      if (reMace.isOn() && target != null && mc.options.attackKey.isPressed() && mc.player.getMainHandStack().isOf(Items.MACE)
-            && mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() == target
-            && System.currentTimeMillis() - lastHit > 500L) {
-         lastHit = System.currentTimeMillis();
-         struck = target;
+   /** Did the mace land? If the shield is still up, break it again while there is still height. */
+   private void verify() {
+      boolean landed = target != null
+            && (target.hurtTime > 0 || target.getHealth() + target.getAbsorptionAmount() < healthBefore);
+      if (landed) {
+         verifyTicks = -1;
+         scheduleRestore();
          startReMace();
+         return;
       }
+      if (--verifyTicks >= 0) return;
+      if (target != null && retries > 0 && !mc.player.isOnGround() && Combat.reach(target) <= hitRange.getValue()) {
+         retries--;
+         if (shielded()) axeHit();
+         else if (smash(1)) verifyTicks = 4;
+         return;
+      }
+      status = "Stun slam missed";
+      scheduleRestore();
+      if (reMace.isOn() && groundClose()) startReMace();
+   }
+
+   private boolean smash(int hits) {
+      int mace = crystalRisk() ? breachSlot() : pickMace();
+      if (mace < 0 || target == null) {
+         scheduleRestore();
+         return false;
+      }
+      hold(mace);
+      for (int i = 0; i < hits; i++) Combat.attack(target);
+      lastHit = System.currentTimeMillis();
+      scheduleRestore();
+      return true;
    }
 
    private void startReMace() {
-      if (!reMace.isOn() || chain >= reChain.intValue()) {
+      if (!reMace.isOn() || target == null || chain >= reChain.intValue()) {
          launcher.abort();
          return;
       }
@@ -402,7 +341,17 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       int mace = pickMace();
       boolean burst = mace >= 0 && Inv.level(mc.player.getInventory().getStack(mace), Enchantments.WIND_BURST) > 0;
       releaseForward();
+      stunTicks = verifyTicks = -1;
       launcher.start(target, reMethod.getSelected(), reStyle.getSelected(), burst);
+      status = launcher.active() ? "ReMace" : "ReMace: needs elytra + rockets or wind charges";
+   }
+
+   private boolean groundClose() {
+      BlockPos feet = mc.player.getBlockPos();
+      for (int down = 1; down <= 3; down++) {
+         if (!mc.world.getBlockState(feet.down(down)).getCollisionShape(mc.world, feet.down(down)).isEmpty()) return true;
+      }
+      return false;
    }
 
    /** Already gliding down at someone with the mace in hand: hand the swap and hit to the launcher. */
@@ -414,7 +363,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       for (Entity entity : mc.world.getEntities()) {
          if (!(entity instanceof LivingEntity living) || living == mc.player || !allowed(living)
                || !Combat.valid(living, targets.getSelected(), ignoreFriends.isOn(), ignoreInvisible.isOn())
-               || Combat.reach(living) > diveRange.getValue() || !mc.player.canSee(living)) continue;
+               || Combat.reach(living) > 40.0 || !mc.player.canSee(living)) continue;
          float[] to = Combat.rotationTo(living.getBoundingBox().getCenter());
          double angle = Math.hypot(MathHelper.wrapDegrees(to[0] - mc.player.getYaw()), to[1] - mc.player.getPitch());
          if (angle < bestAngle) {
@@ -435,8 +384,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    }
 
    private void scheduleRestore() {
-      if (swapBackDelay.getValue() < 1.0) restoreSlot();
-      else restoreTicks = swapBackDelay.intValue();
+      restoreTicks = 2;
    }
 
    private void restoreSlot() {
@@ -445,20 +393,54 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       restoreTicks = 0;
    }
 
-   /**
-    * The height is checked once per fall and then remembered: by the time the target is in reach you are
-    * already less than that above it.
-    */
+   // ---- Conditions --------------------------------------------------------------------------
+
+   /** Being hit: remember who did it, so even a small hop counts against them. */
+   private void watchForHits() {
+      int hurt = mc.player.hurtTime;
+      if (counter.isOn() && hurt > lastHurt && pickMace() >= 0 && !launcher.active()) {
+         var source = mc.player.getRecentDamageSource();
+         if (source != null && source.getAttacker() instanceof LivingEntity by && by != mc.player && reject(by) == null) {
+            counterTarget = by;
+            counterTicks = 40;
+            if (mc.player.isOnGround() && Combat.reach(by) <= 4.5) mc.player.jump();
+         }
+      }
+      lastHurt = hurt;
+      if (counterTicks > 0) counterTicks--;
+      if (counterTicks == 0 || gone(counterTarget)) counterTarget = null;
+   }
+
+   /** Carrying crystals, high above someone with no obsidian around: a long density smash leaves you open. */
+   private boolean crystalRisk() {
+      if (!crystalSafety.isOn() || target == null || Combat.find(Items.END_CRYSTAL) < 0
+            || mc.player.fallDistance < 5.0 || breachSlot() < 0) return false;
+      BlockPos feet = target.getBlockPos();
+      for (BlockPos pos : BlockPos.iterate(feet.add(-3, -2, -3), feet.add(3, 1, 3))) {
+         if (mc.world.getBlockState(pos).isOf(Blocks.OBSIDIAN)) return false;
+      }
+      return true;
+   }
+
+   private int breachSlot() {
+      for (int slot = 0; slot < 9; slot++) {
+         ItemStack stack = mc.player.getInventory().getStack(slot);
+         if (stack.isOf(Items.MACE) && Inv.level(stack, Enchantments.BREACH) > 0) return slot;
+      }
+      return -1;
+   }
+
+   /** The height is checked once per fall and then remembered: in reach you are already lower than that. */
    private void updateArmed() {
-      if (mc.player.isOnGround() || armed != target) armed = null;
+      if (mc.player.isOnGround() || armed != target && stunTicks < 0) armed = null;
       if (target != null && !mc.player.isOnGround() && mc.player.getY() - target.getY() >= minHeight.getValue()) armed = target;
    }
 
    private boolean canSmash() {
       if (!launcher.falling() && armed != target && !(counterTarget != null && counterTarget == target)) return false;
-      return !mc.player.isOnGround() && !(mc.player.isGliding() && MaceLauncher.wearingElytra()) && !mc.player.isTouchingWater() && !mc.player.isClimbing()
-            && !mc.player.getAbilities().flying && mc.player.getVelocity().y < 0.0
-            && mc.player.fallDistance >= (counterTarget != null ? counterFall.getValue() : minFall.getValue()) && pickMace() >= 0;
+      return !mc.player.isOnGround() && !(mc.player.isGliding() && MaceLauncher.wearingElytra()) && !mc.player.isTouchingWater()
+            && !mc.player.isClimbing() && !mc.player.getAbilities().flying && mc.player.getVelocity().y < 0.0
+            && mc.player.fallDistance >= (counterTarget != null ? 0.6 : minFall.getValue()) && pickMace() >= 0;
    }
 
    private boolean triggered() {
@@ -517,11 +499,11 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       return true;
    }
 
-   /** Null when it can be attacked, otherwise the reason shown on the HUD. */
+   /** Null when it can be attacked, otherwise the reason. */
    private String reject(LivingEntity living) {
       if (!allowed(living)) return "listed player, needs /op";
       if (living instanceof PlayerEntity player && (player.isCreative() || player.isSpectator())) return "creative/spectator";
-      if (!Combat.valid(living, targets.getSelected(), ignoreFriends.isOn(), ignoreInvisible.isOn())) return "filtered by settings";
+      if (!Combat.valid(living, targets.getSelected(), ignoreFriends.isOn(), ignoreInvisible.isOn())) return "filtered";
       if (Combat.reach(living) > Math.max(aimRange.getValue(), hitRange.getValue())) return "too far";
       if (fov.getValue() < 360.0 && Combat.yawDifference(living) > fov.getValue() / 2.0) return "outside FOV";
       if (!throughWalls.isOn() && !mc.player.canSee(living)) return "behind a wall";
@@ -529,29 +511,19 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    }
 
    private LivingEntity findTarget() {
-      skipped = null;
-      // Stay on the same one while it is in reach, so the camera does not jump between close targets.
-      if (target != null && !gone(target) && reject(target) == null
-            && Combat.reach(target) <= hitRange.getValue() + 0.5) return target;
+      // Stay on the same one while it is in reach, so it does not jump between close targets.
+      if (target != null && !gone(target) && reject(target) == null && Combat.reach(target) <= hitRange.getValue() + 0.5) {
+         return target;
+      }
       LivingEntity best = null;
       double bestScore = Double.MAX_VALUE;
-      double skippedDistance = Math.max(aimRange.getValue(), hitRange.getValue());
       for (Entity entity : mc.world.getEntities()) {
          if (!(entity instanceof LivingEntity living) || living == mc.player || living instanceof ArmorStandEntity
-               || !living.isAlive()) continue;
-         double distance = Combat.reach(living);
-         String reason = reject(living);
-         if (reason != null) {
-            if (distance <= skippedDistance) {
-               skippedDistance = distance;
-               skipped = living.getName().getString() + ": " + reason;
-            }
-            continue;
-         }
+               || !living.isAlive() || reject(living) != null) continue;
          double score = switch (priority.getSelected()) {
             case "Angle" -> Combat.yawDifference(living);
             case "Health" -> living.getHealth() + living.getAbsorptionAmount();
-            default -> distance;
+            default -> Combat.reach(living);
          };
          if (score < bestScore) {
             bestScore = score;
@@ -563,7 +535,6 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
 
    // ---- Aim ---------------------------------------------------------------------------------
 
-   /** Aim point at the position drawn this frame (tickDelta), not the last tick's, to avoid stutter. */
    private Vec3d point(LivingEntity entity, float tickDelta) {
       double height = switch (aimPoint.getSelected()) {
          case "Head" -> entity.getStandingEyeHeight();
@@ -575,13 +546,47 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
             (entity.getZ() - entity.lastZ) * ticks);
    }
 
+   private boolean aiming() {
+      if (launcher.falling() || stunTicks >= 0 || verifyTicks >= 0) return true;
+      if (launcher.active()) return false;
+      // Never turn while standing.
+      if (mc.player.isOnGround() || mc.player.isGliding() || pickMace() < 0) return false;
+      return armed == target || counterTarget != null && counterTarget == target;
+   }
+
+   /** Once per tick: the launcher's heading and the silent or instant aim. */
+   private void aimTick() {
+      boolean silent = aimMode.equals("Silent");
+      float yaw, pitch;
+      if (launcher.steering()) {
+         yaw = launcher.yaw();
+         pitch = launcher.pitch();
+      } else if (target != null && aiming() && !aimMode.equals("Smooth")) {
+         float[] to = Combat.rotationTo(point(target, 1.0F));
+         yaw = to[0];
+         pitch = to[1];
+      } else {
+         return;
+      }
+      float step = aimSpeed.floatValue() / 20.0F;
+      if (silent) {
+         SilentRotation.turn(yaw, pitch, step);
+      } else if (launcher.steering() || aimMode.equals("Instant")) {
+         float current = mc.player.getYaw();
+         mc.player.setYaw(current + MathHelper.clamp(MathHelper.wrapDegrees(yaw - current), -step, step));
+         mc.player.setPitch(MathHelper.clamp(pitch, -90.0F, 90.0F));
+      }
+   }
+
    private void steer() {
-      if (!airSteer.isOn() || aimMode.equals("Silent")) return;
+      if (!airSteer.isOn() || target == null) {
+         releaseForward();
+         return;
+      }
       double dx = target.getX() - mc.player.getX(), dz = target.getZ() - mc.player.getZ();
-      float angle = Combat.yawDifference(target);
-      // Two thresholds, so the key does not flicker on and off.
-      boolean forward = dx * dx + dz * dz > (pressedForward ? 0.5 : 1.2) && angle < (pressedForward ? 60.0F : 35.0F);
-      if (forward) {
+      float angle = Math.abs(MathHelper.wrapDegrees(Combat.rotationTo(target.getEntityPos())[0] - SilentRotation.yaw()));
+      // Two thresholds, so the key does not flicker.
+      if (dx * dx + dz * dz > (pressedForward ? 0.5 : 1.2) && angle < (pressedForward ? 60.0F : 35.0F)) {
          mc.options.forwardKey.setPressed(true);
          pressedForward = true;
       } else {
@@ -594,7 +599,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       pressedForward = false;
    }
 
-   /** Smooth aim runs every frame: fast while far from the target, easing in as it arrives. */
+   /** Smooth aim runs every frame. */
    @EventHandler
    private void onRender(Render2DEvent event) {
       drawStatus(event);
@@ -604,16 +609,6 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       }
       spring.aim(point(target, mc.getRenderTickCounter().getTickProgress(true)), aimStyle.getSelected(),
             aimSpeed.floatValue(), smoothness.floatValue(), true);
-   }
-
-   private boolean aiming() {
-      if (launcher.falling()) return true;
-      if (launcher.active()) return false;
-      // Never turn the camera while standing.
-      if (mc.player.isOnGround() || pickMace() < 0) return false;
-      if (counterTarget != null && counterTarget == target) return true;
-      return armed == target && !mc.player.isGliding() && pickMace() >= 0
-            && (aimRising.isOn() || mc.player.getVelocity().y < 0.0);
    }
 
    // ---- Visuals -----------------------------------------------------------------------------

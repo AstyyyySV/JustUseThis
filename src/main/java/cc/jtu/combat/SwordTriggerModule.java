@@ -44,7 +44,6 @@ public final class SwordTriggerModule extends Module {
    private void onTick(TickEvent event) {
       if (!Access.allowed() || !Combat.ready()) return;
       // Kill Aura already owns the clicks.
-      if (cc.jtu.KothBridge.isOn("Kill Aura")) return;
       if (weaponOnly.isOn() && !Combat.weapon(mc.player.getMainHandStack())
             || requireClick.isOn() && !mc.options.attackKey.isPressed()
             || pauseUsing.isOn() && mc.player.isUsingItem()) return;
