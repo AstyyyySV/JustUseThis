@@ -44,7 +44,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    private final DoubleSetting cooldown = new DoubleSetting("Cooldown (ms)", 0.0, 2000.0, 200.0, 10.0);
    // Aim
    private final ChoiceSetting aimMode = new ChoiceSetting("Aim Mode", "Silent", "Silent", "Smooth", "Instant");
-   private final DoubleSetting aimSpeed = new DoubleSetting("Aim Speed (deg/s)", 180.0, 3600.0, 1800.0, 60.0);
+   private final DoubleSetting aimSpeed = new DoubleSetting("Aim Speed (deg/s)", 180.0, 3600.0, 1200.0, 60.0);
    private final ChoiceSetting aimStyle = new ChoiceSetting("Aim Style", "Clean", AimController.STYLES);
    private final DoubleSetting smoothness = new DoubleSetting("Smoothness", 1.0, 10.0, 4.0, 0.5);
    private final ChoiceSetting aimPoint = new ChoiceSetting("Aim Point", "Body", "Head", "Body", "Feet");
@@ -66,10 +66,10 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
    private final BooleanSetting reMace = new BooleanSetting("ReMace", true);
    private final ChoiceSetting reMethod = new ChoiceSetting("ReMace Method", "Auto", "Auto", "Elytra", "Wind Charge", "Wind Burst");
    private final ChoiceSetting reStyle = new ChoiceSetting("Elytra Style", "Dive", "Dive", "Drop");
-   private final DoubleSetting reHeight = new DoubleSetting("ReMace Height", 4.0, 60.0, 14.0, 1.0);
+   private final DoubleSetting reHeight = new DoubleSetting("ReMace Height", 4.0, 60.0, 12.0, 1.0);
    private final DoubleSetting climbPitch = new DoubleSetting("ReMace Climb Angle", 45.0, 90.0, 84.0, 1.0);
    private final DoubleSetting maxRockets = new DoubleSetting("ReMace Max Rockets", 1.0, 6.0, 2.0, 1.0);
-   private final DoubleSetting rocketDelay = new DoubleSetting("Rocket Delay (ticks)", 4.0, 40.0, 12.0, 1.0);
+   private final DoubleSetting rocketDelay = new DoubleSetting("Rocket Delay (ticks)", 4.0, 40.0, 8.0, 1.0);
    private final DoubleSetting reChain = new DoubleSetting("ReMace Max Chain", 1.0, 50.0, 10.0, 1.0);
    private final DoubleSetting reTimeout = new DoubleSetting("ReMace Time Limit (s)", 3.0, 20.0, 10.0, 1.0);
    private final BooleanSetting diveBoost = new BooleanSetting("Dive Rocket Boost", true);
@@ -179,8 +179,7 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       if (counterTarget != null && !locked) target = counterTarget;
       updateArmed();
 
-      launcher.tick(new MaceLauncher.Options(reHeight.getValue(), climbPitch.floatValue(), maxRockets.intValue(),
-            rocketDelay.intValue(), (int) (reTimeout.getValue() * 20.0), diveBoost.isOn(), hitRange.getValue()));
+      launcher.tick(options());
       glideDive();
       aimTick();
 
@@ -224,6 +223,11 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       if (System.currentTimeMillis() - lastHit < cooldown.getValue()) return;
       retries = slamRetries.intValue();
       strike();
+   }
+
+   private MaceLauncher.Options options() {
+      return new MaceLauncher.Options(reHeight.getValue(), climbPitch.floatValue(), maxRockets.intValue(),
+            rocketDelay.intValue(), (int) (reTimeout.getValue() * 20.0), diveBoost.isOn(), hitRange.getValue());
    }
 
    private boolean gone(LivingEntity entity) {
@@ -343,6 +347,11 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       releaseForward();
       stunTicks = verifyTicks = -1;
       launcher.start(target, reMethod.getSelected(), reStyle.getSelected(), burst);
+      // Already in the air: put the elytra on in this same tick, right behind the hit.
+      if (launcher.active() && !mc.player.isOnGround()) {
+         launcher.tick(options());
+         aimTick();
+      }
       status = launcher.active() ? "ReMace" : "ReMace: needs elytra + rockets or wind charges";
    }
 
@@ -570,7 +579,11 @@ public class AutoMaceModule extends Module implements AttackInputBlocker {
       }
       float step = aimSpeed.floatValue() / 20.0F;
       if (silent) {
-         SilentRotation.turn(yaw, pitch, step);
+         // Eased turn: a share of what is left each tick, so it starts quick and settles without a snap.
+         float share = 2.0F / (smoothness.floatValue() + 1.0F);
+         float fromYaw = SilentRotation.yaw(), fromPitch = SilentRotation.pitch();
+         SilentRotation.set(fromYaw + MathHelper.clamp(MathHelper.wrapDegrees(yaw - fromYaw) * share, -step, step),
+               fromPitch + MathHelper.clamp((pitch - fromPitch) * share, -step, step));
       } else if (launcher.steering() || aimMode.equals("Instant")) {
          float current = mc.player.getYaw();
          mc.player.setYaw(current + MathHelper.clamp(MathHelper.wrapDegrees(yaw - current), -step, step));

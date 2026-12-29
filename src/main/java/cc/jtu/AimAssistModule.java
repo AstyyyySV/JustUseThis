@@ -1,64 +1,39 @@
 package cc.jtu;
 
-import cc.jtu.combat.AimController;
 import cc.jtu.combat.Combat;
-import cc.jtu.event.impl.player.TickEvent;
 import cc.jtu.event.impl.render.Render2DEvent;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.MaceItem;
-import net.minecraft.item.TridentItem;
-import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
-/** Helps the camera onto your opponent, in one of four aim styles. Same rule as the other combat modules. */
+/** Pulls the camera gently towards your opponent. It adds to your own mouse movement, so you stay in control. */
 public class AimAssistModule extends Module {
-   private final ChoiceSetting style = new ChoiceSetting("Aim Style", "Clean", AimController.STYLES);
-   private final DoubleSetting speed = new DoubleSetting("Max Speed (deg/s)", 30.0, 1440.0, 360.0, 10.0);
-   private final DoubleSetting smoothness = new DoubleSetting("Aim Smoothness", 1.0, 10.0, 5.0, 0.5);
    private final ChoiceSetting targets = new ChoiceSetting("Targets", "Players", "Players", "Players + Mobs", "All");
+   private final DoubleSetting horizontal = new DoubleSetting("Horizontal Speed", 20.0, 720.0, 220.0, 10.0);
+   private final DoubleSetting vertical = new DoubleSetting("Vertical Speed", 0.0, 360.0, 80.0, 10.0);
+   private final DoubleSetting smoothness = new DoubleSetting("Smoothness", 1.0, 10.0, 5.0, 0.5);
    private final DoubleSetting range = new DoubleSetting("Range", 2.0, 8.0, 4.5, 0.1);
    private final DoubleSetting fov = new DoubleSetting("FOV", 10.0, 360.0, 90.0, 5.0);
-   private final ChoiceSetting aimPoint = new ChoiceSetting("Aim Point", "Nearest", "Nearest", "Head", "Body", "Feet");
-   private final DoubleSetting predict = new DoubleSetting("Predict (ticks)", 0.0, 8.0, 1.0, 0.5);
-   private final ChoiceSetting weapon = new ChoiceSetting("Require", "Weapon", "Anything", "Weapon", "Sword");
+   private final ChoiceSetting aimPoint = new ChoiceSetting("Aim Point", "Nearest", "Nearest", "Head", "Body");
+   private final ChoiceSetting weapon = new ChoiceSetting("Require", "Sword", "Sword", "Weapon", "Anything");
    private final BooleanSetting clicking = new BooleanSetting("Only While Clicking", false);
-   private final BooleanSetting vertical = new BooleanSetting("Vertical", true);
-   private final BooleanSetting stopOnTarget = new BooleanSetting("Stop On Hitbox", true);
+   private final BooleanSetting rest = new BooleanSetting("Rest On Hitbox", true);
    private final BooleanSetting visible = new BooleanSetting("Visible Only", true);
-   private final BooleanSetting sticky = new BooleanSetting("Sticky Target", true);
-   private final AimController aim = new AimController();
+   private final BooleanSetting sticky = new BooleanSetting("Keep Target", true);
    private LivingEntity target;
+   private long last;
 
    public AimAssistModule() {
-      super("Aim Assist", "Clean, Smooth, Cinematic or Flick aim.", ModuleCategory.COMBAT);
-      addSettings(style, speed, smoothness, targets, range, fov, aimPoint, predict, weapon, clicking, vertical, stopOnTarget,
-            visible, sticky);
-   }
-
-   @EventHandler
-   private void onTick(TickEvent event) {
-      if (!Combat.ready() || !held() || clicking.isOn() && !mc.options.attackKey.isPressed()) {
-         target = null;
-         return;
-      }
-      if (sticky.isOn() && target != null && mc.world.getEntityById(target.getId()) == target && fits(target)) return;
-      LivingEntity best = null;
-      for (var entity : mc.world.getEntities()) {
-         if (entity instanceof LivingEntity living && fits(living)
-               && (best == null || Combat.yawDifference(living) < Combat.yawDifference(best))) best = living;
-      }
-      target = best;
+      super("Aim Assist", "Gentle, smooth help keeping your crosshair on the opponent.", ModuleCategory.COMBAT);
+      addSettings(targets, horizontal, vertical, smoothness, range, fov, aimPoint, weapon, clicking, rest, visible, sticky);
    }
 
    private boolean held() {
-      var stack = mc.player.getMainHandStack();
-      boolean sword = stack.isIn(ItemTags.SWORDS);
       return switch (weapon.getSelected()) {
-         case "Sword" -> sword;
-         case "Weapon" -> Combat.weapon(stack) || stack.getItem() instanceof MaceItem || stack.getItem() instanceof TridentItem;
+         case "Sword" -> Combat.holdingSword();
+         case "Weapon" -> Combat.weapon(mc.player.getMainHandStack());
          default -> true;
       };
    }
@@ -69,38 +44,50 @@ public class AimAssistModule extends Module {
             && (!visible.isOn() || mc.player.canSee(living));
    }
 
-   private Vec3d point(LivingEntity living, float tickDelta) {
-      Vec3d base = living.getLerpedPos(tickDelta).add((living.getX() - living.lastX) * predict.getValue(), 0.0,
-            (living.getZ() - living.lastZ) * predict.getValue());
-      double height = switch (aimPoint.getSelected()) {
-         case "Head" -> living.getStandingEyeHeight();
-         case "Body" -> living.getHeight() * 0.55;
-         case "Feet" -> 0.25;
-         // The part of the body closest to where you already look, so the camera moves as little as possible.
-         default -> MathHelper.clamp(mc.player.getEyeY() - base.y, living.getHeight() * 0.3, living.getHeight() * 0.85);
-      };
-      return base.add(0.0, height, 0.0);
+   private void pick() {
+      if (sticky.isOn() && target != null && mc.world.getEntityById(target.getId()) == target && fits(target)) return;
+      target = null;
+      for (var entity : mc.world.getEntities()) {
+         if (entity instanceof LivingEntity living && fits(living)
+               && (target == null || Combat.yawDifference(living) < Combat.yawDifference(target))) target = living;
+      }
    }
 
    @EventHandler
    private void onFrame(Render2DEvent event) {
-      if (!cc.jtu.combat.Access.allowed()) return;
-      if (mc.player == null || mc.currentScreen != null || target == null || !target.isAlive()) {
-         aim.reset();
+      long now = System.nanoTime();
+      float seconds = last == 0L ? 0.016F : Math.min(0.05F, (now - last) / 1.0E9F);
+      last = now;
+      if (!cc.jtu.combat.Access.allowed() || !Combat.ready() || !held() || clicking.isOn() && !mc.options.attackKey.isPressed()) {
+         target = null;
          return;
       }
-      Vec3d point = point(target, mc.getRenderTickCounter().getTickProgress(true));
-      if (stopOnTarget.isOn() && mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() == target
-            && AimController.angleTo(point) < 6.0F) {
-         aim.reset();
-         return;
-      }
-      aim.aim(point, style.getSelected(), speed.floatValue(), smoothness.floatValue(), vertical.isOn());
+      pick();
+      if (target == null) return;
+      Vec3d base = target.getLerpedPos(mc.getRenderTickCounter().getTickProgress(true));
+      double height = switch (aimPoint.getSelected()) {
+         case "Head" -> target.getStandingEyeHeight();
+         case "Body" -> target.getHeight() * 0.55;
+         // The part closest to where you already look, so the camera moves as little as possible.
+         default -> MathHelper.clamp(mc.player.getEyeY() - base.y, target.getHeight() * 0.35, target.getHeight() * 0.85);
+      };
+      float[] to = Combat.rotationTo(base.add(0.0, height, 0.0));
+      float yaw = MathHelper.wrapDegrees(to[0] - mc.player.getYaw());
+      float pitch = to[1] - mc.player.getPitch();
+      boolean on = mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() == target;
+      // Already on them: only a light touch, so it does not stick to the middle.
+      float strength = on && rest.isOn() ? 0.2F : 1.0F;
+      float share = 1.0F - (float) Math.exp(-seconds * 40.0F / smoothness.floatValue());
+      float stepYaw = MathHelper.clamp(yaw * share, -horizontal.floatValue() * seconds, horizontal.floatValue() * seconds);
+      float stepPitch = MathHelper.clamp(pitch * share, -vertical.floatValue() * seconds, vertical.floatValue() * seconds);
+      if (on && rest.isOn()) stepPitch = 0.0F;
+      // The same path the mouse takes (0.15 degrees per unit).
+      mc.player.changeLookDirection(stepYaw * strength / 0.15, stepPitch * strength / 0.15);
    }
 
    @Override
    public void onDisable() {
       target = null;
-      aim.reset();
+      last = 0L;
    }
 }

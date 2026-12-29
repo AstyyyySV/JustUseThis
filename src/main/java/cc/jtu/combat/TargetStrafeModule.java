@@ -6,100 +6,116 @@ import cc.jtu.DoubleSetting;
 import cc.jtu.Module;
 import cc.jtu.ModuleCategory;
 import cc.jtu.event.impl.player.TickEvent;
-import cc.jtu.event.impl.render.Render2DEvent;
+import java.util.concurrent.ThreadLocalRandom;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 
-/** Moves around your opponent. Silent Strafe only changes the movement keys, never the camera. */
+/**
+ * Presses A/D (and W/S to keep the distance) while you face your opponent. Only keys: the camera is never touched and
+ * no movement happens that the keyboard could not do.
+ */
 public final class TargetStrafeModule extends Module {
-   private final ChoiceSetting mode = new ChoiceSetting("Mode", "Adaptive", StrafeEngine.MODES);
-   private final ChoiceSetting activation = new ChoiceSetting("Activate", "When Attacking", "When Attacking", "Holding Forward", "Always");
+   private final ChoiceSetting mode = new ChoiceSetting("Mode", "Smart", "Smart", "Circle", "Zigzag");
+   private final ChoiceSetting activation = new ChoiceSetting("Activate", "In Combat", "In Combat", "Holding Forward", "Always");
    private final ChoiceSetting targets = new ChoiceSetting("Targets", "Players", "Players", "Players + Mobs");
-   private final DoubleSetting range = new DoubleSetting("Engage Range", 3.0, 10.0, 5.0, 0.5);
-   private final DoubleSetting min = new DoubleSetting("Min Distance", 1.0, 4.0, 2.3, 0.1);
-   private final DoubleSetting max = new DoubleSetting("Max Distance", 1.5, 5.0, 3.0, 0.1);
-   private final DoubleSetting strength = new DoubleSetting("Strafe Strength", 0.2, 2.0, 1.0, 0.1);
-   private final DoubleSetting smooth = new DoubleSetting("Smooth Factor", 0.0, 10.0, 3.0, 0.5);
-   private final DoubleSetting predict = new DoubleSetting("Predict Ticks", 0.0, 10.0, 3.0, 1.0);
-   private final BooleanSetting silent = new BooleanSetting("Silent Strafe", true);
-   private final BooleanSetting sprint = new BooleanSetting("Keep Sprint", true);
-   private final BooleanSetting jump = new BooleanSetting("Auto Jump", false);
-   private final BooleanSetting sneak = new BooleanSetting("Sneak Juke", false);
-   private final BooleanSetting weaponOnly = new BooleanSetting("Weapon Only", true);
-   private final BooleanSetting noLiquid = new BooleanSetting("Disable In Liquid", true);
-   private final BooleanSetting noBlocking = new BooleanSetting("Disable When Blocking", true);
+   private final DoubleSetting range = new DoubleSetting("Engage Range", 3.0, 8.0, 4.5, 0.5);
+   private final DoubleSetting distance = new DoubleSetting("Distance", 1.5, 4.0, 2.8, 0.1);
+   private final DoubleSetting hold = new DoubleSetting("Change Side (ticks)", 6.0, 60.0, 20.0, 1.0);
+   private final BooleanSetting spacing = new BooleanSetting("Keep Distance", true);
    private final BooleanSetting whenHit = new BooleanSetting("Switch When Hit", true);
-   private final BooleanSetting wall = new BooleanSetting("Flip On Wall", true);
    private final BooleanSetting edge = new BooleanSetting("Edge Safety", true);
+   private final BooleanSetting weaponOnly = new BooleanSetting("Weapon Only", true);
 
-   private final StrafeEngine engine = new StrafeEngine();
-   private final StrafeEngine.Config config = new StrafeEngine.Config();
    private final TargetPicker picker = new TargetPicker();
-   private final AimController aim = new AimController();
-   private LivingEntity target;
-   private long attackHeld = -100;
+   private int side = 1, held, forward;
+   private long lastHurtSwitch;
+   private int attacking;
 
    public TargetStrafeModule() {
-      super("Strafe", "Smart strafing around your opponent.", ModuleCategory.COMBAT);
-      addSettings(mode, activation, targets, range, min, max, strength, smooth, predict, silent, sprint, jump, sneak,
-            weaponOnly, noLiquid, noBlocking, whenHit, wall, edge);
+      super("Strafe", "Strafes around your opponent with your movement keys.", ModuleCategory.COMBAT);
+      addSettings(mode, activation, targets, range, distance, hold, spacing, whenHit, edge, weaponOnly);
    }
 
    @EventHandler
    private void onTick(TickEvent event) {
-      if (!Access.allowed()) return;
-      if (!active()) {
-         target = null;
-         engine.reset();
+      if (attacking > 0) attacking--;
+      if (!Access.allowed() || !Combat.ready() || !active()) {
+         reset();
          return;
       }
-      // The one you are hitting comes first, so it stays in step with your aim.
       LivingEntity fighting = CombatTracker.opponent();
-      target = fighting != null && picker.fits(fighting, targets.getSelected(), range.getValue()) ? fighting
+      LivingEntity target = fighting != null && picker.fits(fighting, targets.getSelected(), range.getValue()) ? fighting
             : picker.pick(targets.getSelected(), range.getValue(), "Closest", 10);
-      if (target == null) return;
-      config.mode = mode.getSelected();
-      config.strength = strength.getValue();
-      config.min = Math.min(min.getValue(), max.getValue());
-      config.max = max.getValue();
-      config.smooth = smooth.getValue();
-      config.predict = (int) predict.getValue();
-      config.sprint = sprint.isOn();
-      config.autoJump = jump.isOn();
-      config.sneakJuke = sneak.isOn();
-      config.switchWhenHit = whenHit.isOn();
-      config.flipOnWall = wall.isOn();
-      config.edgeSafety = edge.isOn();
-      engine.tick(target, config);
+      // Keys are relative to the view, so strafing only makes sense while you are facing them.
+      if (target == null || Combat.yawDifference(target) > 60.0F || mc.player.isTouchingWater() || mc.player.isClimbing()) {
+         reset();
+         return;
+      }
+      held++;
+      int limit = hold.intValue();
+      boolean change = switch (mode.getSelected()) {
+         case "Zigzag" -> held >= Math.max(5, limit / 2);
+         case "Smart" -> held >= limit + ThreadLocalRandom.current().nextInt(limit)
+               || held > 8 && CombatTracker.sinceHit() == 1;
+         default -> false;
+      };
+      if (whenHit.isOn() && mc.player.hurtTime > 0 && held > 6 && CombatTracker.tick() - lastHurtSwitch > 10) {
+         lastHurtSwitch = CombatTracker.tick();
+         change = true;
+      }
+      if (mc.player.horizontalCollision && held > 4) change = true;
+      if (change) flip();
+
+      double dx = target.getX() - mc.player.getX(), dz = target.getZ() - mc.player.getZ();
+      double flat = Math.hypot(dx, dz);
+      if (spacing.isOn()) {
+         double wanted = distance.getValue();
+         // Start a key when clearly off, release it once back near the wanted distance.
+         if (flat > wanted + 0.35) forward = 1;
+         else if (flat < wanted - 0.45) forward = -1;
+         else if (forward > 0 && flat <= wanted || forward < 0 && flat >= wanted - 0.1) forward = 0;
+      } else {
+         forward = 0;
+      }
+      if (edge.isOn() && mc.player.isOnGround() && dropAt(side)) {
+         flip();
+         if (dropAt(side)) return;
+      }
+      Move.strafe(forward, side, forward >= 0);
    }
 
    private boolean active() {
-      if (!Combat.ready() || weaponOnly.isOn() && !Combat.weapon(mc.player.getMainHandStack())) return false;
-      if (noLiquid.isOn() && (mc.player.isTouchingWater() || mc.player.isInLava())) return false;
-      if (noBlocking.isOn() && mc.player.isBlocking()) return false;
-      if (mc.options.attackKey.isPressed()) attackHeld = CombatTracker.tick();
+      if (weaponOnly.isOn() && !Combat.weapon(mc.player.getMainHandStack()) || mc.player.isBlocking()) return false;
+      if (mc.options.attackKey.isPressed()) attacking = 30;
       return switch (activation.getSelected()) {
          case "Always" -> true;
          case "Holding Forward" -> Keys.held(mc.options.forwardKey);
-         default -> CombatTracker.tick() - attackHeld < 20 || CombatTracker.sinceHit() < 40 || CombatTracker.sinceHurt() < 40;
+         default -> attacking > 0 || CombatTracker.sinceHit() < 40 || CombatTracker.sinceHurt() < 40;
       };
    }
 
-   @EventHandler
-   private void onFrame(Render2DEvent event) {
-      if (!Access.allowed() || silent.isOn() || target == null || !target.isAlive() || mc.currentScreen != null) {
-         aim.reset();
-         return;
-      }
-      Vec3d point = target.getLerpedPos(mc.getRenderTickCounter().getTickProgress(true)).add(0.0, target.getHeight() * 0.65, 0.0);
-      aim.aim(point, "Smooth", 420.0F, 3.0F, false);
+   /** Whether a step to that side (1 is left) would walk off a ledge. */
+   private boolean dropAt(int toSide) {
+      double yaw = Math.toRadians(mc.player.getYaw());
+      double x = Math.cos(yaw) * toSide, z = Math.sin(yaw) * toSide;
+      BlockPos pos = BlockPos.ofFloored(mc.player.getX() + x * 0.9, MathHelper.floor(mc.player.getY()) - 0.5, mc.player.getZ() + z * 0.9);
+      return mc.world.isAir(pos) && mc.world.isAir(pos.down()) && mc.world.isAir(pos.down(2));
+   }
+
+   private void flip() {
+      side = -side;
+      held = 0;
+   }
+
+   private void reset() {
+      held = forward = 0;
    }
 
    @Override
    public void onDisable() {
-      engine.reset();
-      target = null;
+      reset();
       Move.clear();
    }
 }

@@ -113,7 +113,7 @@ public final class ModuleManager {
 
       moduleArray2[4] = new ScaffoldModule();
 
-      moduleArray2[5] = new JumpResetModule();
+      moduleArray2[5] = new cc.jtu.combat.JumpResetModule();
       moduleArray2[6] = new AutoWindChargeModule();
 
       moduleArray2[7] = new AutoMLGModule();
