@@ -245,11 +245,11 @@ public final class PanelScreen extends GuiBase {
       float end = x + w;
       toggle(end - 40, y + 12.5F, on);
       hit(end - 46, y + 4, 44, 34, module::toggle);
-      float all = end - 135;
-      box(all, y + 9, 84, 24, 12, solid(over(all, y + 9, 84, 24) ? HOVER : BAR), 0xFF2E2E38);
+      float all = end - 150;
+      box(all, y + 9, 100, 24, 12, solid(over(all, y + 9, 100, 24) ? HOVER : BAR), 0xFF2E2E38);
       icon(0xf013, all + 15, y + 21, WHITE);
       text("All settings", all + 25, y + 21, WHITE);
-      hit(all, y + 7, 84, 28, () -> {
+      hit(all, y + 7, 100, 28, () -> {
          GuiState.get().selected = module.getName();
          details.offset = 0;
          showDetails = true;
