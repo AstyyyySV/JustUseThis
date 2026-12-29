@@ -46,7 +46,8 @@ public final class ConfigsScreen extends SheetScreen {
       }) + 10;
       small(fit(status, (x + w - px) / 0.8F), px, y + 12, MUTED);
 
-      List<?> names = configs().computeList();
+      // The menu layout is saved in the same folder; it is not a config.
+      List<?> names = ((List<?>) configs().computeList()).stream().filter(entry -> !"gui".equals(String.valueOf(entry))).toList();
       float top = y + 32, view = h - 32;
       beginScroll(x, top, w, view, list);
       for (int i = 0; i < names.size(); i++) {
