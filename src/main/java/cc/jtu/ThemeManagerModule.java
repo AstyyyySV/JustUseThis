@@ -7,7 +7,7 @@ public final class ThemeManagerModule extends Module {
 
    @Override
    public void onEnable() {
-      ClickGuiScreen.updateStateForClickGuiTab(ClickGuiTab.THEMES);
+      mc.setScreen(new ThemesScreen());
 
       this.setEnabled(false);
    }

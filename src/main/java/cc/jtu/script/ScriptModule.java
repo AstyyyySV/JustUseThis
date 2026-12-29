@@ -14,6 +14,12 @@ import org.luaj.vm2.Varargs;
 /** One script file shown as a module. An error switches it off and says why. */
 public final class ScriptModule extends Module {
    private final Sandbox sandbox;
+   String file = "";
+
+   /** The file this module came from. */
+   public String file() {
+      return file;
+   }
 
    ScriptModule(String name, String description, Sandbox sandbox) {
       super(name, description, ModuleCategory.SCRIPTS);
@@ -68,6 +74,7 @@ public final class ScriptModule extends Module {
    }
 
    private void report(Throwable failure) {
+      Scripts.log("[" + getName() + "] " + failure.getMessage());
       if (mc.player != null) mc.player.sendMessage(Text.literal("[script " + getName() + "] " + failure.getMessage()), false);
       else System.err.println("[script " + getName() + "] " + failure.getMessage());
    }

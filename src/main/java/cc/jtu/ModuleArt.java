@@ -2,7 +2,9 @@ package cc.jtu;
 
 /** Which combat tab a module sits in and which icon it gets, decided by its name. */
 final class ModuleArt {
-   static final String[] TABS = {"All", "Sword", "Mace", "Crystal", "Cart"};
+   static final String[] TABS = {"All", "Sword", "Mace", "Spear", "Crystal", "Cart"};
+   private static final String[] RENDER_TABS = {"All", "Effects", "HUD", "World"};
+   private static final String[] PLAIN_TABS = {"All"};
 
    private static final int SWORD = 0xe001, SWORDS = 0xe002, AXE = 0xe003, DROPLET = 0xe004, BOMB = 0xe005,
          FLAME = 0xe006, BOW = 0xe007, HEART = 0xe008, BOX = 0xe009, POTION = 0xe00a, REFRESH = 0xe00b,
@@ -43,6 +45,7 @@ final class ModuleArt {
       return switch (tab) {
          case "Sword" -> SWORD;
          case "Mace" -> MACE;
+         case "Spear" -> SWORDS;
          case "Crystal" -> GEM;
          case "Cart" -> CART;
          default -> 0xe011;
@@ -58,10 +61,28 @@ final class ModuleArt {
       String name = module.getName();
       if (has(name, "Cart", "Xbow", "Crossbow")) return "Cart";
       if (has(name, "Shield Drain")) return "Mace";
+      if (has(name, "Spear", "Lunge")) return "Spear";
       if (has(name, "Crystal", "Anchor", "Totem", "Drain", "Web", "Lava", "Hit Cob", "Ghost Place", "Anti Action")
             && !has(name, "Totem Hit")) return "Crystal";
-      if (has(name, "Mace", "Wind", "Elytra", "Spear", "Lunge", "Breach", "Stun", "Triple Tap", "Pearl")) return "Mace";
+      if (has(name, "Mace", "Wind", "Elytra", "Breach", "Stun", "Triple Tap", "Pearl")) return "Mace";
       return "Sword";
+   }
+
+   /** The sub-tabs the panel shows under a category. */
+   static String[] tabs(ModuleCategory category) {
+      return category == ModuleCategory.COMBAT ? TABS : category == ModuleCategory.RENDER ? RENDER_TABS : PLAIN_TABS;
+   }
+
+   static boolean inTab(Module module, String tab) {
+      if (tab.equals("All")) return true;
+      if (module.getCategory() == ModuleCategory.COMBAT) return group(module).equals(tab);
+      if (module.getCategory() != ModuleCategory.RENDER) return true;
+      String name = module.getName();
+      String group = has(name, "Watermark", "Array", "Coordinates", "Potions", "Armor", "Stats", "Key Binds", "Keystrokes",
+            "Notifications", "Island", "HUD", "Hud", "Cooldown", "Combo", "Crosshair") ? "HUD"
+            : has(name, "Full Bright", "Atmosphere", "ESP", "Outline", "Name Tags", "Trajectories", "Tracers", "Marker", "Fireflies") ? "World"
+            : "Effects";
+      return group.equals(tab);
    }
 
    private static boolean has(String name, String... words) {

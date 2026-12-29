@@ -45,7 +45,7 @@ public final class FriendsModule extends Module {
 
    @Override
    public void onEnable() {
-      ClickGuiScreen.updateStateForClickGuiTab(ClickGuiTab.FRIENDS);
+      mc.setScreen(new PlayersScreen());
 
       this.setEnabled(false);
    }

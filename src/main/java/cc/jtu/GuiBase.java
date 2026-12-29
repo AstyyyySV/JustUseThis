@@ -320,10 +320,15 @@ public abstract class GuiBase extends Screen {
 
    /** A Font Awesome glyph centred on the point, copied pixel for pixel from the closest icon sheet. */
    protected void icon(int glyph, float cx, float cy, int color) {
+      icon(glyph, cx, cy, 11.0F, color);
+   }
+
+   /** The same, at another size in canvas units. */
+   protected void icon(int glyph, float cx, float cy, float size, int color) {
       int index = 0;
       while (index < GLYPHS.length && GLYPHS[index] != glyph) index++;
       if (index == GLYPHS.length) return;
-      int cell = nearest(ICON_CELLS, pixels * 11.0F);
+      int cell = nearest(ICON_CELLS, pixels * size);
       int rows = (GLYPHS.length + 7) / 8;
       ctx.getMatrices().pushMatrix();
       ctx.getMatrices().scale(1.0F / pixels, 1.0F / pixels);

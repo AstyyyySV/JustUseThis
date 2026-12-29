@@ -89,7 +89,7 @@ public final class TargetHUDModule extends Module implements HudElement {
    private void onRender2D(Render2DEvent render2DEvent) {
       if (!this.isWorldUnavailable() && mc.player != null) {
          if (!GlCapabilities.checkCondition2()) {
-            boolean booleanValue = HudEditorScreen.checkCondition3();
+            boolean booleanValue = HudScreen.open();
             if (!booleanValue) {
                this.hudLayout.updateDragging();
             }

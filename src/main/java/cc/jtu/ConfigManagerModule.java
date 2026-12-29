@@ -7,7 +7,7 @@ public final class ConfigManagerModule extends Module {
 
    @Override
    public void onEnable() {
-      ClickGuiScreen.updateStateForClickGuiTab(ClickGuiTab.CONFIGS);
+      mc.setScreen(new ConfigsScreen());
       this.setEnabled(false);
    }
 }

@@ -2,7 +2,7 @@ package cc.jtu;
 
 public final class HudEditorModule extends Module {
    public void setScreen() {
-      mc.setScreen(new HudEditorScreen());
+      mc.setScreen(new HudScreen());
    }
 
    public HudEditorModule() {

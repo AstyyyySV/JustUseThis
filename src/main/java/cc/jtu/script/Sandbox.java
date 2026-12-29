@@ -52,6 +52,16 @@ final class Sandbox {
          globals.set(name, LuaValue.NIL);
       }
       LuaApi.install(this, globals);
+      // print goes to the IDE console.
+      globals.set("print", new org.luaj.vm2.lib.VarArgFunction() {
+         @Override
+         public Varargs invoke(Varargs arguments) {
+            StringBuilder line = new StringBuilder();
+            for (int i = 1; i <= arguments.narg(); i++) line.append(i > 1 ? "  " : "").append(arguments.arg(i).tojstring());
+            Scripts.log(line.toString());
+            return LuaValue.NONE;
+         }
+      });
    }
 
    /** An Error, so that pcall inside the script cannot swallow it. */

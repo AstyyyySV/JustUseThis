@@ -21,6 +21,18 @@ import net.minecraft.text.Text;
 public final class Scripts {
    private Scripts() {}
 
+   /** What scripts printed and what went wrong, newest last. */
+   private static final java.util.ArrayDeque<String> console = new java.util.ArrayDeque<>();
+
+   public static synchronized void log(String line) {
+      console.addLast(line);
+      while (console.size() > 80) console.removeFirst();
+   }
+
+   public static synchronized List<String> console() {
+      return new ArrayList<>(console);
+   }
+
    public static Path folder() {
       return FabricLoader.getInstance().getConfigDir().resolve("jtu").resolve("scripts");
    }
@@ -56,6 +68,7 @@ public final class Scripts {
       String name = sandbox.text("name", fileName.substring(0, fileName.lastIndexOf('.')));
       while (!names.add(name)) name += " (script)";
       ScriptModule module = new ScriptModule(name, sandbox.text("description", "Lua script"), sandbox);
+      module.file = fileName;
       for (Setting setting : sandbox.settings) module.addSettings(setting);
       return module;
    }
@@ -68,6 +81,7 @@ public final class Scripts {
 
    static void report(String message) {
       System.err.println(message);
+      log(message);
       var player = MinecraftClient.getInstance().player;
       if (player != null) player.sendMessage(Text.literal(message), false);
    }
