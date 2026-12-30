@@ -2,63 +2,80 @@ package cc.jtu;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.entity.player.PlayerEntity;
 
-/** Friends, whom the combat modules leave alone. Add by name or from the players here. */
-public final class PlayersScreen extends SheetScreen {
+/** Friends, whom the combat modules leave alone. */
+public final class PlayersScreen extends RailScreen {
    private static final Scroll friends = new Scroll();
-   private static final Scroll online = new Scroll();
 
    @Override
-   String title() {
+   String page() {
       return "Friends";
    }
 
-   @Override
-   void body(float x, float y, float w, float h) {
-      float cw = (w - 10) / 2;
-      field("Name to add", x, y, cw - 70);
-      chip("Add", x + cw - 62, y, true, () -> {
-         if (!search.isBlank()) FriendManager.updateState2(search.trim());
-         search = "";
-      });
-      text("Players here", x + cw + 14, y + 12, MUTED);
+   private PlayerEntity here(String name) {
+      if (client.world == null) return null;
+      for (PlayerEntity player : client.world.getPlayers()) {
+         if (player != client.player && player.getName().getString().equalsIgnoreCase(name)) return player;
+      }
+      return null;
+   }
 
+   private void add() {
+      if (search.isBlank()) {
+         typingSearch = true;
+         return;
+      }
+      String name = search.trim();
+      PlayerEntity player = here(name);
+      if (player != null) FriendManager.updateStateForUUID4(player.getUuid(), player.getName().getString());
+      else FriendManager.updateState2(name);
+      search = "";
+   }
+
+   @Override
+   void body() {
       List<String> names = new ArrayList<>();
       for (FriendEntry friend : FriendManager.getFriendEntryByString().values()) names.add(friend.getName());
-      float top = y + 32, view = h - 32;
-      beginScroll(x, top, cw, view, friends);
+      heading("Friends", names.size() + (names.size() == 1 ? " player" : " players"));
+
+      input(81, 66, 338, 0xf067, "Player name");
+      button(427, 67, 81, 24, "Add", 0, 1, this::add);
+
+      beginScroll(81, 102, 427, 240, friends);
       for (int i = 0; i < names.size(); i++) {
          String name = names.get(i);
-         float cy = top + i * 31 - friends.offset;
-         row(x, cy, cw);
-         icon(0xf007, x + 16, cy + 14, WHITE);
-         text(fit(name, cw - 120), x + 32, cy + 14, WHITE);
-         chip("Remove", x + cw - 80, cy + 2, false, () -> FriendManager.updateState(name));
+         float y = 102 + i * 46 - friends.offset;
+         if (y + 40 < 102 || y > 342) continue;
+         card(81, y, 427, 40, false);
+         round(89, y + 8, 26, 26, 8, 0xFF2A2A33);
+         String initial = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+         bold(initial, 102 - boldWidth(initial, 11) / 2, y + 14, 11, WHITE);
+         label(name, 123, y + 8, 10, WHITE);
+         PlayerEntity player = here(name);
+         label(player == null ? "Not in this world" : "Nearby · " + Math.round(client.player.distanceTo(player)) + " blocks",
+               123, y + 22, 7.5F, FAINT);
+         box(474, y + 9, 24, 24, 99, over(474, y + 9, 24, 24) ? 0xFF1C1C22 : 0xFF121216, 0xFF2A2A32);
+         glyph(0xf00d, 481, y + 16, 10, 0xFF90909A);
+         hit(472, y + 7, 28, 28, () -> FriendManager.updateState(name));
       }
       endScroll();
-      friends.clamp(names.size() * 31, view);
-      if (names.isEmpty()) text("No friends yet", x + 4, top + 14, FAINT);
+      friends.clamp(names.size() * 46 - 6, 240);
+      if (names.isEmpty()) label("No friends yet: type a name and tap Add", 85, 110, 8.5F, FAINT);
 
-      List<PlayerListEntry> players = new ArrayList<>();
-      if (client.getNetworkHandler() != null && client.player != null) {
-         for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
-            String name = entry.getProfile().name();
-            if (!entry.getProfile().id().equals(client.player.getUuid()) && !FriendManager.checkCondition(name)) players.add(entry);
-         }
-      }
-      float ox = x + cw + 10;
-      beginScroll(ox, top, cw, view, online);
-      for (int i = 0; i < players.size(); i++) {
-         String name = players.get(i).getProfile().name();
-         java.util.UUID id = players.get(i).getProfile().id();
-         float cy = top + i * 31 - online.offset;
-         row(ox, cy, cw);
-         text(fit(name, cw - 90), ox + 12, cy + 14, WHITE);
-         chip("Add", ox + cw - 56, cy + 2, false, () -> FriendManager.updateStateForUUID4(id, name));
-      }
-      endScroll();
-      online.clamp(players.size() * 31, view);
-      if (players.isEmpty()) text("Nobody else here", ox + 4, top + 14, FAINT);
+      side(522, 58, 252, 281);
+      glyph(0xf3ed, 626, 92, 44, WHITE);
+      centred("Friends are left alone", 648, 150, 11, true, WHITE);
+      centred("Aim and combat modules never", 648, 170, 8, false, MUTED);
+      centred("target anyone on this list.", 648, 182, 8, false, MUTED);
+      round(532, 214, 232, 26, 9, 0xFF15151A);
+      label("Highlight friends in game", 542, 221, 8.5F, 0xFFC4C4CA);
+      pip(731, 220.5F, GuiState.get().highlightFriends);
+      hit(532, 214, 232, 26, () -> GuiState.get().highlightFriends = !GuiState.get().highlightFriends);
+   }
+
+   private void centred(String text, float x, float top, float px, boolean heavy, int color) {
+      if (heavy) bold(text, x - boldWidth(text, px) / 2, top, px, color);
+      else label(text, x - labelWidth(text, px) / 2, top, px, color);
    }
 }

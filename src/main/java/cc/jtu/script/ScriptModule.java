@@ -21,6 +21,12 @@ public final class ScriptModule extends Module {
       return file;
    }
 
+   /** When the script's code gets to run, for the Scripts screen. */
+   public String runs() {
+      return sandbox.has("onRender") ? "Runs on every frame" : sandbox.has("onTick") ? "Runs 20 times a second"
+            : sandbox.has("onAttack") ? "Runs when you hit" : "Runs when switched on";
+   }
+
    ScriptModule(String name, String description, Sandbox sandbox) {
       super(name, description, ModuleCategory.SCRIPTS);
       this.sandbox = sandbox;

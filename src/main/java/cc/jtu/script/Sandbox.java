@@ -83,6 +83,10 @@ final class Sandbox {
       value.invoke(arguments);
    }
 
+   boolean has(String function) {
+      return globals.get(function).isfunction();
+   }
+
    String text(String global, String fallback) {
       LuaValue value = globals.get(global);
       return value.isstring() ? value.tojstring() : fallback;

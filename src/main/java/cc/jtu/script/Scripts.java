@@ -29,6 +29,10 @@ public final class Scripts {
       while (console.size() > 80) console.removeFirst();
    }
 
+   public static synchronized void clear() {
+      console.clear();
+   }
+
    public static synchronized List<String> console() {
       return new ArrayList<>(console);
    }

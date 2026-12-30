@@ -30,6 +30,8 @@ public abstract class GuiBase extends Screen {
    private static final int[] ICON_CELLS = {14, 16, 18, 20, 22, 24, 28, 32, 36, 44};
    private static final int[] LOGO_SIZES = {32, 44, 56, 66, 88, 128, 192, 256};
    private static final Style[] FONTS = new Style[OVERSAMPLE.length];
+   private static final Style[] BOLD = new Style[OVERSAMPLE.length];
+   private static final Style[] MONO = new Style[OVERSAMPLE.length];
    private static final Set<Integer> corners = new java.util.HashSet<>();
    /** The glyphs in the icon sheets, in sheet order. */
    private static final int[] GLYPHS = {0xe001, 0xe002, 0xe003, 0xe004, 0xe005, 0xe006, 0xe007, 0xe008, 0xe009, 0xe00a, 0xe00b, 0xe00c, 0xe00d, 0xe00e, 0xe00f, 0xe010, 0xe011, 0xe012, 0xe013, 0xe014, 0xf002, 0xf005, 0xf007, 0xf009, 0xf00d, 0xf013, 0xf05b, 0xf065, 0xf067, 0xf068, 0xf06e, 0xf07a, 0xf07b, 0xf0c7, 0xf0e7, 0xf11c, 0xf13d, 0xf140, 0xf245, 0xf362, 0xf390, 0xf3a5, 0xf3ed, 0xf521, 0xf544, 0xf5d1, 0xf6e3, 0xf70c, 0xf72e};
@@ -69,6 +71,8 @@ public abstract class GuiBase extends Screen {
    private final List<Region> regions = new ArrayList<>();
    protected DrawContext ctx;
    protected float mx, my;
+   /** Where the canvas starts, for screens drawn on a fixed 800 by 360 sheet. */
+   protected float ox, oy;
    private float k = 1.0F;
    private Hit pressed;
    private float pressX, pressY, lastY;
@@ -86,6 +90,14 @@ public abstract class GuiBase extends Screen {
       String mode = ClickGuiModule.guiIntro.getSelected();
       if (mode.equals("Every Open") || mode.equals("Once") && !introPlayed) introStart = System.currentTimeMillis();
       introPlayed = true;
+   }
+
+   boolean framed() {
+      return false;
+   }
+
+   final void skipIntro() {
+      introStart = 0;
    }
 
    /** Draws the whole menu. */
@@ -121,13 +133,16 @@ public abstract class GuiBase extends Screen {
       if (!dragging) k = (float) (Math.min(width / 800.0F, height / 360.0F) * ClickGuiModule.guiScale.getValue());
       ctx = context;
       pixels = (float) (k * client.getWindow().getScaleFactor());
-      mx = mouseX / k;
-      my = mouseY / k;
+      ox = framed() ? Math.round((vw() - 800) / 2 * pixels) / pixels : 0;
+      oy = framed() ? Math.round((vh() - 360) / 2 * pixels) / pixels : 0;
+      mx = mouseX / k - ox;
+      my = mouseY / k - oy;
       hits.clear();
       regions.clear();
       resetClip();
       context.getMatrices().pushMatrix();
       context.getMatrices().scale(k, k);
+      context.getMatrices().translate(ox, oy);
       long elapsed = System.currentTimeMillis() - introStart;
       if (elapsed < INTRO_MS) intro(elapsed / (float) INTRO_MS);
       else draw();
@@ -200,7 +215,7 @@ public abstract class GuiBase extends Screen {
 
    /** A theme background colour with the chosen opacity. */
    static int bg(int rgb) {
-      return (int) (ClickGuiModule.guiOpacity.getValue() * 2.55) << 24 | rgb;
+      return (int) Math.round(ClickGuiModule.guiOpacity.getValue() * 2.55) << 24 | rgb;
    }
 
    static int solid(int rgb) {
@@ -208,13 +223,13 @@ public abstract class GuiBase extends Screen {
    }
 
    static int accent() {
-      return solid(ClickGuiModule.guiAccent.getRgb() & 0xFFFFFF);
+      return Theme.raw(ClickGuiModule.guiAccent.getRgb());
    }
 
    /** Black or white, whichever reads on the accent colour. */
    static int onAccent() {
       int c = accent();
-      return (c >> 16 & 255) * 299 + (c >> 8 & 255) * 587 + (c & 255) * 114 > 140000 ? 0xFF0A0A0A : 0xFFFFFFFF;
+      return Theme.raw((c >> 16 & 255) * 299 + (c >> 8 & 255) * 587 + (c & 255) * 114 > 140000 ? 0x0A0A0C : 0xFFFFFF);
    }
 
    static int corner(int most) {
@@ -223,6 +238,7 @@ public abstract class GuiBase extends Screen {
 
    /** A rounded rectangle drawn on real screen pixels, with smooth corners. */
    protected void round(float x, float y, float w, float h, int r, int color) {
+      color = Theme.tint(color);
       int x1 = Math.round(x * pixels), y1 = Math.round(y * pixels), x2 = Math.round((x + w) * pixels), y2 = Math.round((y + h) * pixels);
       if (x2 <= x1 || y2 <= y1) return;
       int radius = Math.max(0, Math.min(Math.round(r * pixels), Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
@@ -295,12 +311,103 @@ public abstract class GuiBase extends Screen {
    }
 
    protected void scaled(String text, float x, float centerY, float size, int color) {
+      draw(ui(text, size), x, centerY, size, color);
+   }
+
+   private void draw(Text text, float x, float centerY, float size, int color) {
+      color = Theme.tint(color);
       if ((color >>> 24) < 8) return;
       ctx.getMatrices().pushMatrix();
       ctx.getMatrices().translate(snap(x), snap(centerY - 4 * size));
       ctx.getMatrices().scale(size, size);
-      ctx.drawText(textRenderer, ui(text, size), 0, 0, color, false);
+      ctx.drawText(textRenderer, text, 0, 0, color, false);
       ctx.getMatrices().popMatrix();
+   }
+
+   private Text face(String prefix, Style[] cache, String text, float size) {
+      int i = nearest(OVERSAMPLE, pixels * size);
+      if (cache[i] == null) cache[i] = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of("jtu", prefix + i)));
+      return Text.literal(text).setStyle(cache[i]);
+   }
+
+   // Mockup units: size in CSS pixels, y is the top of a line of size + 3.
+
+   protected void label(String text, float x, float top, float px, int color) {
+      draw(ui(text, px / 11), x, top + (px + 3) / 2, px / 11, color);
+   }
+
+   protected void bold(String text, float x, float top, float px, int color) {
+      draw(face("ub", BOLD, text, px / 11), x, top + (px + 3) / 2, px / 11, color);
+   }
+
+   protected void mono(String text, float x, float top, float px, int color) {
+      draw(face("um", MONO, text, px / 11), x, top + (px + 3) / 2, px / 11, color);
+   }
+
+   protected float labelWidth(String text, float px) {
+      return textRenderer.getWidth(ui(text, px / 11)) * px / 11;
+   }
+
+   protected float boldWidth(String text, float px) {
+      return textRenderer.getWidth(face("ub", BOLD, text, px / 11)) * px / 11;
+   }
+
+   protected float monoWidth(String text, float px) {
+      return textRenderer.getWidth(face("um", MONO, text, px / 11)) * px / 11;
+   }
+
+   protected String cut(String text, float width, float px) {
+      if (labelWidth(text, px) <= width) return text;
+      String cut = text;
+      while (!cut.isEmpty() && labelWidth(cut + "..", px) > width) cut = cut.substring(0, cut.length() - 1);
+      return cut + "..";
+   }
+
+   /** A Lucide glyph of the mockup size, top left at (x, y). */
+   protected void glyph(int glyph, float x, float y, float size, int color) {
+      icon(glyph, x + size / 2, y + size / 2, size / 0.9F, color);
+   }
+
+   /** A pill button. Kind 1 is filled with the accent, 2 is the red outline, 0 the grey outline. */
+   protected void button(float x, float y, float w, float h, String name, int glyph, int kind, Runnable tap) {
+      boolean over = over(x, y, w, h);
+      int under = over ? 0xFF1C1C22 : 0xFF0F0F13;
+      if (kind == 1) round(x, y, w, h, 99, accent());
+      else box(x, y, w, h, 99, under, kind == 2 ? 0xFF4A1C27 : 0xFF2A2A32);
+      int ink = kind == 1 ? onAccent() : kind == 2 ? 0xFFFF5C76 : 0xFFC4C4CA;
+      float wide = labelWidth(name, 8.5F) + (glyph != 0 ? 15 : 0), at = x + (w - wide) / 2;
+      if (glyph != 0) {
+         glyph(glyph, at, y + h / 2 - 5, 10, ink);
+         at += 15;
+      }
+      label(name, at, y + h / 2 - 5.75F, 8.5F, ink);
+      hit(x, y, w, h, tap);
+   }
+
+   /** The rounded text box of the menu pages. Typing goes into the search text. */
+   protected void input(float x, float y, float w, int glyph, String hint) {
+      box(x, y, w, 26, 99, 0xFF08080A, typingSearch ? 0xFF4A4A55 : 0xFF26262D);
+      glyph(glyph, x + 10, y + 8, 10, 0xFF6F6F78);
+      String shown = search.isEmpty() ? (typingSearch ? "_" : hint) : search + (typingSearch ? "_" : "");
+      label(cut(shown, w - 36, 8.5F), x + 27, y + 7, 8.5F, search.isEmpty() ? 0xFF6F6F78 : 0xFFF4F4F2);
+      hit(x, y, w, 26, () -> typingSearch = true);
+   }
+
+   /** The 24 by 13 switch used inside the menu pages. */
+   protected void pip(float x, float y, boolean on) {
+      round(x, y, 24, 13, 99, on ? accent() : 0xFF222228);
+      round(x + (on ? 13.5F : 2.5F), y + 2.5F, 8, 8, 99, on ? onAccent() : 0xFF70707A);
+   }
+
+   protected void dashed(float x, float y, float w, float h, int color) {
+      for (float at = x + 3; at < x + w - 3; at += 6) {
+         round(at, y, Math.min(3, x + w - 3 - at), 0.8F, 0, color);
+         round(at, y + h - 0.8F, Math.min(3, x + w - 3 - at), 0.8F, 0, color);
+      }
+      for (float at = y + 3; at < y + h - 3; at += 6) {
+         round(x, at, 0.8F, Math.min(3, y + h - 3 - at), 0, color);
+         round(x + w - 0.8F, at, 0.8F, Math.min(3, y + h - 3 - at), 0, color);
+      }
    }
 
    protected void text(String text, float x, float centerY, int color) {
@@ -328,6 +435,7 @@ public abstract class GuiBase extends Screen {
       int index = 0;
       while (index < GLYPHS.length && GLYPHS[index] != glyph) index++;
       if (index == GLYPHS.length) return;
+      color = Theme.tint(color);
       int cell = nearest(ICON_CELLS, pixels * size);
       int rows = (GLYPHS.length + 7) / 8;
       ctx.getMatrices().pushMatrix();
@@ -338,6 +446,24 @@ public abstract class GuiBase extends Screen {
       ctx.getMatrices().popMatrix();
    }
 
+   private static final int[] ART_SIZES = {273, 364, 455, 546};
+   private static final java.util.Map<String, Boolean> pictures = new java.util.HashMap<>();
+
+   /** The line art of a module, 182 by 62 units. False if it has none. */
+   protected boolean picture(String name, float x, float y, int color) {
+      String slug = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+      if (!pictures.computeIfAbsent(slug, key -> client.getResourceManager()
+            .getResource(Identifier.of("jtu", "textures/gui/art/" + key + "_364.png")).isPresent())) return false;
+      int wanted = Math.round(182 * pixels), art = nearest(ART_SIZES, wanted);
+      ctx.getMatrices().pushMatrix();
+      ctx.getMatrices().scale(1.0F / pixels, 1.0F / pixels);
+      ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("jtu", "textures/gui/art/" + slug + "_" + art + ".png"),
+            Math.round(x * pixels), Math.round(y * pixels), 0.0F, 0.0F, wanted, Math.round(62 * pixels), art, art * 62 / 182,
+            art, art * 62 / 182, Theme.tint(color));
+      ctx.getMatrices().popMatrix();
+      return true;
+   }
+
    protected void logo(float x, float y, int size, int alpha) {
       int wanted = Math.round(size * pixels);
       int art = nearest(LOGO_SIZES, wanted);
@@ -345,7 +471,7 @@ public abstract class GuiBase extends Screen {
       ctx.getMatrices().scale(1.0F / pixels, 1.0F / pixels);
       ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("jtu", "textures/gui/logo" + art + ".png"),
             Math.round(x * pixels), Math.round(y * pixels), 0.0F, 0.0F, wanted, wanted, art, art, art, art,
-            alpha << 24 | 0xFFFFFF);
+            Theme.tint(alpha << 24 | 0xF4F4F2));
       ctx.getMatrices().popMatrix();
    }
 
@@ -475,7 +601,7 @@ public abstract class GuiBase extends Screen {
    }
 
    protected void star(float cx, float cy, boolean filled) {
-      icon(0xf005, cx, cy, filled ? solid(ClickGuiModule.guiStar.getRgb() & 0xFFFFFF) : 0xFF3C3C3C);
+      icon(0xf005, cx, cy, filled ? Theme.raw(ClickGuiModule.guiStar.getRgb()) : 0xFF3C3C3C);
    }
 
    // ---- Setting rows ------------------------------------------------------------------------
@@ -548,11 +674,59 @@ public abstract class GuiBase extends Screen {
             float chip = textWidth(value) + 14;
             round(right - chip, top + 3, chip, h - 6, corner(6), solid(TRACK));
             text(value, right - chip + 7, top + h / 2, TEXT);
-            if (setting instanceof ColorSetting color) round(right - chip - 16, top + 6, 11, 11, 3, solid(color.getRgb() & 0xFFFFFF));
+            if (setting instanceof ColorSetting color) round(right - chip - 16, top + 6, 11, 11, 3, Theme.raw(color.getRgb()));
             text(fit(name, w - chip - 34), x + 8, top + h / 2, TEXT);
             hit(x, top, w, h, () -> activate(setting), setting::reset);
          }
          top += h + 3;
+      }
+      return top - y;
+   }
+
+   /** The tight rows of the designs: no boxes, small text, small switches. Returns the height used. */
+   protected float compactRows(Module module, float x, float y, float w, Setting skip) {
+      float top = y;
+      for (Row row : rows(module)) {
+         if (row.setting == skip) continue;
+         Setting setting = row.setting;
+         if (slider(row)) {
+            double[] range = limits(row);
+            float part = range[1] > range[0] ? (float) Math.max(0, Math.min(1, (range[2] - range[0]) / (range[1] - range[0]))) : 0;
+            String name = setting instanceof ColorSetting ? new String[] {"Red", "Green", "Blue"}[row.part - 1]
+                  : setting instanceof DoubleRangeSetting ? setting.getName() + (row.part == 1 ? " min" : " max") : setting.getName();
+            String value = range[2] == Math.rint(range[2]) ? String.valueOf((long) range[2]) : String.format(Locale.ROOT, "%.2f", range[2]);
+            label(cut(name, w - labelWidth(value, 7.5F) - 8, 7.5F), x, top, 7.5F, 0xFFA8A8B0);
+            label(value, x + w - labelWidth(value, 7.5F), top, 7.5F, 0xFFF4F4F2);
+            round(x, top + 12, w, 2.5F, 99, 0xFF26262D);
+            round(x, top + 12, w * part, 2.5F, 99, accent());
+            round(x + w * part - 3.5F, top + 9.75F, 7, 7, 99, accent());
+            Hit hit = area(x - 4, top, w + 8, 19);
+            hit.sideways = true;
+            float left = x;
+            hit.drag = (px, py) -> slide(row, px, left, w);
+            top += 20;
+            continue;
+         }
+         if (setting instanceof BooleanSetting b) {
+            label(cut(setting.getName(), w - 30, 7.5F), x, top + 2, 7.5F, 0xFFA8A8B0);
+            pip(x + w - 24, top + 1, b.isOn());
+            hit(x, top, w, 16, b::toggle, setting::reset);
+         } else {
+            String value = "";
+            if (setting instanceof ChoiceSetting c) value = "‹ " + c.getSelected() + " ›";
+            else if (setting instanceof HotbarSlotSetting slot) value = "Slot " + slot.getSlot();
+            else if (setting instanceof StringSetting string) value = string.getValue3() + (editing == setting ? "_" : "");
+            else if (setting instanceof ColorSetting color) value = String.format("#%06X", color.getRgb() & 0xFFFFFF);
+            else if (setting instanceof KeybindSetting keybind) value = listening == keybind ? "press.." : key(keybind.getKeyCode());
+            value = cut(value, w / 2, 7.5F);
+            float chip = labelWidth(value, 7.5F) + 14;
+            round(x + w - chip, top + 1, chip, 13, 5, 0xFF222229);
+            label(value, x + w - chip + 7, top + 2, 7.5F, 0xFFF4F4F2);
+            if (setting instanceof ColorSetting color) round(x + w - chip - 14, top + 3, 9, 9, 3, Theme.raw(color.getRgb()));
+            label(cut(setting.getName(), w - chip - 20, 7.5F), x, top + 2, 7.5F, 0xFFA8A8B0);
+            hit(x, top, w, 16, () -> activate(setting), setting::reset);
+         }
+         top += 16;
       }
       return top - y;
    }
@@ -648,7 +822,7 @@ public abstract class GuiBase extends Screen {
          introStart = 0;
          return true;
       }
-      float x = (float) click.x() / k, y = (float) click.y() / k;
+      float x = (float) click.x() / k - ox, y = (float) click.y() / k - oy;
       pressX = x;
       pressY = lastY = y;
       dragging = scrolling = false;
@@ -669,7 +843,7 @@ public abstract class GuiBase extends Screen {
 
    @Override
    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
-      float x = (float) click.x() / k, y = (float) click.y() / k;
+      float x = (float) click.x() / k - ox, y = (float) click.y() / k - oy;
       if (!dragging && !scrolling) {
          float dx = Math.abs(x - pressX), dy = Math.abs(y - pressY);
          if (pressed != null && pressed.drag != null && (pressed.sideways ? dx > 4 && dx >= dy : dx + dy > 3)) dragging = true;
@@ -698,7 +872,7 @@ public abstract class GuiBase extends Screen {
       dragging = scrolling = false;
       if (moved || hit == null || click.button() != 0) return true;
       if (hit.tap != null) hit.tap.run();
-      else if (hit.sideways) hit.drag.to((float) click.x() / k, (float) click.y() / k);
+      else if (hit.sideways) hit.drag.to((float) click.x() / k - ox, (float) click.y() / k - oy);
       afterTap();
       return true;
    }
@@ -714,7 +888,7 @@ public abstract class GuiBase extends Screen {
 
    @Override
    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-      float x = (float) mouseX / k, y = (float) mouseY / k;
+      float x = (float) mouseX / k - ox, y = (float) mouseY / k - oy;
       for (int i = regions.size() - 1; i >= 0; i--) {
          Region r = regions.get(i);
          if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) {

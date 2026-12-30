@@ -1,14 +1,15 @@
 {
- "required": true,
- "package": "dev.koth.mixin",
- "compatibilityLevel": "JAVA_21",
- "client": [
-  "ClientConnectionMixin",
-  "GameMenuScreenMixin",
-  "InteractionManagerAccessor",
-  "SilentRotationMixin"
- ],
- "injectors": {
-  "defaultRequire": 1
- }
+  "required": true,
+  "package": "dev.koth.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientConnectionMixin",
+    "GameMenuScreenMixin",
+    "InteractionManagerAccessor",
+    "SilentRotationMixin",
+    "FriendOutlineMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

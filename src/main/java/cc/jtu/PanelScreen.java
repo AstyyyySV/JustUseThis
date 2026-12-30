@@ -24,6 +24,22 @@ public final class PanelScreen extends GuiBase {
       return "Panel";
    }
 
+   static void open(ModuleCategory category) {
+      GuiState.get().category = category.name();
+      showDetails = false;
+      tab = "All";
+      grid.offset = 0;
+      net.minecraft.client.MinecraftClient.getInstance().setScreen(new PanelScreen());
+   }
+
+   static void openDetails(Module module) {
+      GuiState.get().category = module.getCategory().name();
+      GuiState.get().selected = module.getName();
+      showDetails = true;
+      details.offset = 0;
+      net.minecraft.client.MinecraftClient.getInstance().setScreen(new PanelScreen());
+   }
+
    private static ModuleCategory category() {
       for (ModuleCategory category : categories()) if (category.name().equals(GuiState.get().category)) return category;
       return categories().get(0);
@@ -107,42 +123,43 @@ public final class PanelScreen extends GuiBase {
             typingSearch = true;
             showDetails = false;
          },
-         () -> client.setScreen(new ConfigsScreen()),
-         () -> client.setScreen(new BindsScreen()),
-         () -> client.setScreen(new HudScreen()),
-         () -> client.setScreen(new ScriptsScreen()),
-         () -> client.setScreen(new PlayersScreen()),
-         () -> client.setScreen(new ThemesScreen())
+         () -> client.setScreen(new ConfigsScreen())
       };
-      int[] glyphs = {0xf00d, 0xf002, 0xf0c7, 0xf11c, 0xf390, 0xe014, 0xf007, 0xf013};
+      int[] glyphs = {0xf00d, 0xf002, 0xf013};
       for (int i = 0; i < glyphs.length; i++) {
-         float bx = x + w - 35 - i * 25;
-         round(bx, y + 12, 22, 22, 11, solid(over(bx, y + 11, 24, 24) ? HOVER : 0x16161B));
-         icon(glyphs[i], bx + 11, y + 23, 0xFFA0A0A8);
-         hit(bx, y + 11, 24, 24, actions[i]);
+         float bx = x + w - 42 - i * 34;
+         round(bx, y + 9, 28, 28, 99, solid(over(bx, y + 9, 28, 28) ? HOVER : 0x16161B));
+         icon(glyphs[i], bx + 14, y + 23, 0xFFA0A0A8);
+         hit(bx, y + 9, 28, 28, actions[i]);
       }
 
-      List<ModuleCategory> categories = categories();
-      float room = w - 46 - (glyphs.length * 25 + 14);
+      // Scripts has its own page, so it is always offered, with or without scripts.
+      List<ModuleCategory> categories = new ArrayList<>(categories());
+      if (!categories.contains(ModuleCategory.SCRIPTS)) categories.add(ModuleCategory.SCRIPTS);
+      float room = w - 50 - (glyphs.length * 34 + 16);
       float full = 0;
-      for (ModuleCategory item : categories) full += textWidth(item.getName()) + (item == category() ? 39 : 16);
+      for (ModuleCategory item : categories) full += pillWidth(item, item == category(), false) + 2;
       boolean compact = full > room;
-      float px = x + 44;
+      float px = x + 50;
       for (ModuleCategory item : categories) {
          boolean current = item == category() && search.isEmpty();
          String name = item.getName();
-         float pw = current ? textWidth(name) + 39 : compact ? 22 : textWidth(name) + 16;
-         if (current) round(px, y + 9, pw, 28, 14, accent());
-         else if (over(px, y + 9, pw, 28)) round(px, y + 9, pw, 28, 14, solid(HOVER));
+         float pw = pillWidth(item, current, compact);
+         if (current) round(px, y + 9, pw, 28, 99, accent());
+         else if (over(px, y + 9, pw, 28)) round(px, y + 9, pw, 28, 99, solid(HOVER));
          if (current) {
-            icon(categoryIcon(item), px + 16, y + 23, onAccent());
-            text(name, px + 26, y + 23, onAccent());
+            glyph(categoryIcon(item), px + 13, y + 17.5F, 11, onAccent());
+            bold(name, px + 30, y + 16.75F, 9.5F, onAccent());
          } else if (compact) {
-            icon(categoryIcon(item), px + 11, y + 23, MUTED);
+            glyph(categoryIcon(item), px + pw / 2 - 5.5F, y + 17.5F, 11, MUTED);
          } else {
-            text(name, px + 8, y + 23, MUTED);
+            label(name, px + 10, y + 16.75F, 9.5F, MUTED);
          }
          hit(px, y + 9, pw, 28, () -> {
+            if (item == ModuleCategory.SCRIPTS) {
+               client.setScreen(new ScriptsScreen());
+               return;
+            }
             GuiState.get().category = item.name();
             search = "";
             tab = "All";
@@ -151,6 +168,11 @@ public final class PanelScreen extends GuiBase {
          });
          px += pw + 2;
       }
+   }
+
+   private float pillWidth(ModuleCategory item, boolean current, boolean compact) {
+      if (current) return boldWidth(item.getName(), 9.5F) + 43;
+      return compact ? 24 : labelWidth(item.getName(), 9.5F) + 20;
    }
 
    private void tabs(float x, float y, float w) {
@@ -191,34 +213,64 @@ public final class PanelScreen extends GuiBase {
    }
 
    private void tiles(List<Module> shown, Module chosen, float x, float y, float w, float h) {
-      boolean large = search.isEmpty() && category() == ModuleCategory.RENDER;
-      float wide = large ? 170 : 112, th = large ? 92 : 58;
+      boolean gallery = search.isEmpty() && category() == ModuleCategory.RENDER;
+      float wide = gallery ? 181 : 119, th = gallery ? 102 : 62;
       int cols = Math.max(1, Math.round((w + 6) / (wide + 6)));
       float tw = (w - (cols - 1) * 6) / cols;
-      beginScroll(x - 3, y - 3, w + 6, h + 6, grid);
+      beginScroll(x - 4, y - 4, w + 8, h + 8, grid);
       for (int i = 0; i < shown.size(); i++) {
          Module module = shown.get(i);
          float tx = x + i % cols * (tw + 6), ty = y + i / cols * (th + 6) - grid.offset;
-         if (ty + th < y - 3 || ty > y + h + 3) continue;
-         boolean on = module.isEnabled(), current = module == chosen;
-         if (current) round(tx - 2, ty - 2, tw + 4, th + 4, corner(14) + 2, on ? WHITE : 0xFF62626E);
-         box(tx, ty, tw, th, corner(14), on ? accent() : solid(over(tx, ty, tw, th) ? HOVER : TILE),
-               on ? (current ? solid(SHEET) : accent()) : solid(EDGE));
-         int ink = on ? onAccent() : 0xFF7C7C87;
-         if (large) icon(moduleIcon(module), tx + tw / 2, ty + th / 2 - 11, 22, ink);
-         else icon(moduleIcon(module), tx + 20, ty + 18, 17, ink);
-         text(fit(module.getName(), tw - 20), tx + 11, ty + th - 12, on ? onAccent() : 0xFFB4B4BC);
-         if (favorite(module)) star(tx + tw - 13, ty + 13, true);
-         // A second tap on the chosen tile switches it, so a phone needs no right click.
-         hit(tx, ty, tw, th, () -> {
-            if (module == chosen) module.toggle();
-            else GuiState.get().selected = module.getName();
-         }, () -> toggleFavorite(module));
+         if (ty + th < y - 4 || ty > y + h + 4) continue;
+         if (gallery) picture(module, module == chosen, tx, ty, tw, th);
+         else tile(module, module == chosen, tx, ty, tw, th);
       }
       endScroll();
       int rows = (shown.size() + cols - 1) / cols;
       grid.clamp(rows * (th + 6) - 6, h);
       if (shown.isEmpty()) text(tab.equals("Favorites") ? "Tap the star of a module to keep it here" : "Nothing here", x + 4, y + 14, FAINT);
+   }
+
+   /** A second tap on the chosen tile switches it, so a phone needs no right click. */
+   private void press(Module module, boolean current, float x, float y, float w, float h) {
+      hit(x, y, w, h, () -> {
+         if (current) module.toggle();
+         else GuiState.get().selected = module.getName();
+      }, () -> toggleFavorite(module));
+   }
+
+   private void tile(Module module, boolean current, float x, float y, float w, float h) {
+      boolean on = module.isEnabled();
+      if (current) {
+         round(x - 3, y - 3, w + 6, h + 6, 17, 0xFFF4F4F2);
+         round(x - 2, y - 2, w + 4, h + 4, 16, solid(SHEET));
+      }
+      if (on) round(x, y, w, h, 14, accent());
+      else box(x, y, w, h, 14, solid(over(x, y, w, h) ? HOVER : TILE), current ? 0xFF62626E : solid(EDGE));
+      glyph(moduleIcon(module), x + 11, y + 11, 18, on ? onAccent() : 0xFF7C7C87);
+      String name = cut(module.getName(), w - 18, 9);
+      if (on) bold(cut(name, w - 22, 8.5F), x + 11, y + 40, 8.5F, onAccent());
+      else label(name, x + 11, y + 40, 9, 0xFFB4B4BC);
+      if (favorite(module)) star(x + w - 13, y + 13, true);
+      press(module, current, x, y, w, h);
+   }
+
+   /** A Visuals tile: the line art of the module, its name and its switch. */
+   private void picture(Module module, boolean current, float x, float y, float w, float h) {
+      boolean on = module.isEnabled();
+      box(x, y, w, h, 16, solid(over(x, y, w, h) ? HOVER : TILE), current ? 0xFFF4F4F2 : solid(EDGE));
+      if (!picture(module.getName(), x + w / 2 - 91, y + 11, on ? 0xFFF4F4F2 : 0xFF5A5A64)) {
+         glyph(moduleIcon(module), x + w / 2 - 14, y + 26, 28, on ? 0xFFF4F4F2 : 0xFF5A5A64);
+      }
+      if (on) bold(cut(module.getName(), w - 52, 9), x + 13, y + 80, 9.5F, 0xFFF4F4F2);
+      else label(cut(module.getName(), w - 52, 9.5F), x + 13, y + 80, 9.5F, 0xFF9A9AA4);
+      if (favorite(module)) star(x + w - 13, y + 13, true);
+      pip(x + w - 36, y + 80, on);
+      press(module, current, x, y, w, h);
+      hit(x + w - 42, y + 74, 36, 26, () -> {
+         GuiState.get().selected = module.getName();
+         module.toggle();
+      });
    }
 
    private static Setting pick(Module module, Class<? extends Setting> type, String... preferred) {
@@ -289,8 +341,19 @@ public final class PanelScreen extends GuiBase {
             left += cw + 14;
          }
       }
-      if (right - left >= 80 && pick(module, DoubleSetting.class, "Min Height Above Target", "Distance", "Range") instanceof DoubleSetting slider) {
-         float sw = Math.min(130, right - left);
+      List<DoubleSetting> sliders = new ArrayList<>();
+      if (pick(module, DoubleSetting.class, "Min Height Above Target", "Distance", "Range") instanceof DoubleSetting first) {
+         sliders.add(first);
+         for (Object object : module.getSettings()) {
+            if (object instanceof DoubleSetting other && other != first && other.isVisible()) {
+               sliders.add(other);
+               break;
+            }
+         }
+      }
+      for (DoubleSetting slider : sliders) {
+         if (right - left < 80) break;
+         float sw = Math.min(sliders.size() > 1 ? 104 : 130, right - left);
          double span = slider.getMaximum() - slider.getMinimum();
          float part = span > 0 ? (float) ((slider.getValue() - slider.getMinimum()) / span) : 0;
          double number = slider.getValue();
@@ -303,6 +366,7 @@ public final class PanelScreen extends GuiBase {
          float from = left;
          handle(left - 5, y + 17, sw + 10, 24,
                (px, py) -> slider.setValue(slider.getMinimum() + span * Math.max(0, Math.min(1, (px - from) / sw))));
+         left += sw + 16;
       }
    }
 

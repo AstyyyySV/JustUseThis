@@ -78,6 +78,7 @@ public class MinecraftClientMixin implements MinecraftAccess {
       if (JtuClient.INSTANCE != null) {
          ProfileManager profileManager = JtuClient.INSTANCE.getProfileManager();
          profileManager.updateState("default");
+         cc.jtu.FriendHighlight.applyScriptAutostart();
       }
    }
 
