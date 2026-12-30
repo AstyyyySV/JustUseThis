@@ -25,7 +25,7 @@ final class GuiState {
    String category = "COMBAT";
    String selected = "";
    String theme = "Onyx";
-   java.util.List<Theme.Palette> themes = new java.util.ArrayList<>();
+   java.util.List<MenuTheme.Palette> themes = new java.util.ArrayList<>();
    String activeConfig = "default";
    boolean highlightFriends = true;
    /** Script files that stay off when the game starts. */

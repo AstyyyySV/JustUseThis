@@ -223,13 +223,13 @@ public abstract class GuiBase extends Screen {
    }
 
    static int accent() {
-      return Theme.raw(ClickGuiModule.guiAccent.getRgb());
+      return MenuTheme.raw(ClickGuiModule.guiAccent.getRgb());
    }
 
    /** Black or white, whichever reads on the accent colour. */
    static int onAccent() {
       int c = accent();
-      return Theme.raw((c >> 16 & 255) * 299 + (c >> 8 & 255) * 587 + (c & 255) * 114 > 140000 ? 0x0A0A0C : 0xFFFFFF);
+      return MenuTheme.raw((c >> 16 & 255) * 299 + (c >> 8 & 255) * 587 + (c & 255) * 114 > 140000 ? 0x0A0A0C : 0xFFFFFF);
    }
 
    static int corner(int most) {
@@ -238,7 +238,7 @@ public abstract class GuiBase extends Screen {
 
    /** A rounded rectangle drawn on real screen pixels, with smooth corners. */
    protected void round(float x, float y, float w, float h, int r, int color) {
-      color = Theme.tint(color);
+      color = MenuTheme.tint(color);
       int x1 = Math.round(x * pixels), y1 = Math.round(y * pixels), x2 = Math.round((x + w) * pixels), y2 = Math.round((y + h) * pixels);
       if (x2 <= x1 || y2 <= y1) return;
       int radius = Math.max(0, Math.min(Math.round(r * pixels), Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
@@ -315,7 +315,7 @@ public abstract class GuiBase extends Screen {
    }
 
    private void draw(Text text, float x, float centerY, float size, int color) {
-      color = Theme.tint(color);
+      color = MenuTheme.tint(color);
       if ((color >>> 24) < 8) return;
       ctx.getMatrices().pushMatrix();
       ctx.getMatrices().translate(snap(x), snap(centerY - 4 * size));
@@ -435,7 +435,7 @@ public abstract class GuiBase extends Screen {
       int index = 0;
       while (index < GLYPHS.length && GLYPHS[index] != glyph) index++;
       if (index == GLYPHS.length) return;
-      color = Theme.tint(color);
+      color = MenuTheme.tint(color);
       int cell = nearest(ICON_CELLS, pixels * size);
       int rows = (GLYPHS.length + 7) / 8;
       ctx.getMatrices().pushMatrix();
@@ -459,7 +459,7 @@ public abstract class GuiBase extends Screen {
       ctx.getMatrices().scale(1.0F / pixels, 1.0F / pixels);
       ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("jtu", "textures/gui/art/" + slug + "_" + art + ".png"),
             Math.round(x * pixels), Math.round(y * pixels), 0.0F, 0.0F, wanted, Math.round(62 * pixels), art, art * 62 / 182,
-            art, art * 62 / 182, Theme.tint(color));
+            art, art * 62 / 182, MenuTheme.tint(color));
       ctx.getMatrices().popMatrix();
       return true;
    }
@@ -471,7 +471,7 @@ public abstract class GuiBase extends Screen {
       ctx.getMatrices().scale(1.0F / pixels, 1.0F / pixels);
       ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("jtu", "textures/gui/logo" + art + ".png"),
             Math.round(x * pixels), Math.round(y * pixels), 0.0F, 0.0F, wanted, wanted, art, art, art, art,
-            Theme.tint(alpha << 24 | 0xF4F4F2));
+            MenuTheme.tint(alpha << 24 | 0xF4F4F2));
       ctx.getMatrices().popMatrix();
    }
 
@@ -601,7 +601,7 @@ public abstract class GuiBase extends Screen {
    }
 
    protected void star(float cx, float cy, boolean filled) {
-      icon(0xf005, cx, cy, filled ? Theme.raw(ClickGuiModule.guiStar.getRgb()) : 0xFF3C3C3C);
+      icon(0xf005, cx, cy, filled ? MenuTheme.raw(ClickGuiModule.guiStar.getRgb()) : 0xFF3C3C3C);
    }
 
    // ---- Setting rows ------------------------------------------------------------------------
@@ -674,7 +674,7 @@ public abstract class GuiBase extends Screen {
             float chip = textWidth(value) + 14;
             round(right - chip, top + 3, chip, h - 6, corner(6), solid(TRACK));
             text(value, right - chip + 7, top + h / 2, TEXT);
-            if (setting instanceof ColorSetting color) round(right - chip - 16, top + 6, 11, 11, 3, Theme.raw(color.getRgb()));
+            if (setting instanceof ColorSetting color) round(right - chip - 16, top + 6, 11, 11, 3, MenuTheme.raw(color.getRgb()));
             text(fit(name, w - chip - 34), x + 8, top + h / 2, TEXT);
             hit(x, top, w, h, () -> activate(setting), setting::reset);
          }
@@ -722,7 +722,7 @@ public abstract class GuiBase extends Screen {
             float chip = labelWidth(value, 7.5F) + 14;
             round(x + w - chip, top + 1, chip, 13, 5, 0xFF222229);
             label(value, x + w - chip + 7, top + 2, 7.5F, 0xFFF4F4F2);
-            if (setting instanceof ColorSetting color) round(x + w - chip - 14, top + 3, 9, 9, 3, Theme.raw(color.getRgb()));
+            if (setting instanceof ColorSetting color) round(x + w - chip - 14, top + 3, 9, 9, 3, MenuTheme.raw(color.getRgb()));
             label(cut(setting.getName(), w - chip - 20, 7.5F), x, top + 2, 7.5F, 0xFFA8A8B0);
             hit(x, top, w, 16, () -> activate(setting), setting::reset);
          }

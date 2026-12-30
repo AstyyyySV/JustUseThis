@@ -153,7 +153,7 @@ public final class BindsScreen extends RailScreen {
             String word = on.size() > 1 ? on.size() + " actions" : title(on.get(0)).replace("Open menu", "Menu")
                   .replace("Trigger Bot", "Trigger").replace("Auto ", "");
             word = cut(word, w - 3, 6.5F);
-            label(word, x + w / 2 - labelWidth(word, 6.5F) / 2, y + h - 15, 6.5F, lit ? Theme.tint(ink) : ink);
+            label(word, x + w / 2 - labelWidth(word, 6.5F) / 2, y + h - 15, 6.5F, lit ? MenuTheme.tint(ink) : ink);
          }
          if (key.code > 0) {
             hit(x, y, w, h, () -> {

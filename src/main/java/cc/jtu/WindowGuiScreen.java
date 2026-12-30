@@ -153,7 +153,7 @@ public final class WindowGuiScreen extends GuiBase {
          boolean fav = favorite(module);
          String name = cut(module.getName(), w - (fav ? 48 : 36), 9);
          label(name, x + 11, at + 4, 9, ink);
-         if (fav) glyph(0xf005, x + 16 + labelWidth(name, 9), at + 6, 8, Theme.raw(ClickGuiModule.guiStar.getRgb()));
+         if (fav) glyph(0xf005, x + 16 + labelWidth(name, 9), at + 6, 8, MenuTheme.raw(ClickGuiModule.guiStar.getRgb()));
          glyph(0xf013, x + w - 20, at + 5.5F, 9, alpha(on ? onAccent() : 0xFFC4C4CA, 0.45F));
          hit(x + 4, at, w - 8, 20, module::toggle, () -> toggleFavorite(module));
          hit(x + w - 28, at, 24, 20, () -> open = expanded ? "" : module.getName());
@@ -163,7 +163,7 @@ public final class WindowGuiScreen extends GuiBase {
             float used = compactRows(module, x + 15, at + 2, w - 27, null);
             at += used + 4;
             label("Favorite", x + 15, at, 7.5F, 0xFFA8A8B0);
-            glyph(0xf005, x + w - 22, at + 0.5F, 10, fav ? Theme.raw(ClickGuiModule.guiStar.getRgb()) : 0xFF3C3C44);
+            glyph(0xf005, x + w - 22, at + 0.5F, 10, fav ? MenuTheme.raw(ClickGuiModule.guiStar.getRgb()) : 0xFF3C3C44);
             hit(x + 6, at - 3, w - 10, 16, () -> toggleFavorite(module));
             at += 16;
             round(x + 8, from + 1, 2, at - from - 4, 1, 0xFF3A3A44);
