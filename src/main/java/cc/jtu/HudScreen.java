@@ -108,7 +108,8 @@ public final class HudScreen extends GuiBase {
       label(hint, vw() / 2 - labelWidth(hint, 7) / 2, vh() - 12, 7, 0xFFE0E0E4);
 
       if (picked != null) popup(picked, scale);
-      drawer(elements);
+      HudLayout under = picked == null ? null : picked.computeHudLayout();
+      drawer(elements, under != null && under.getX() * scale < 160 ? vw() - 156 : 8);
    }
 
    private void popup(HudElement element, float scale) {
@@ -145,38 +146,38 @@ public final class HudScreen extends GuiBase {
       });
    }
 
-   private void drawer(List<HudElement> elements) {
+   private void drawer(List<HudElement> elements, float left) {
       float h = vh() - 16;
-      round(8, 8, 148, h, 16, 0xFF2C2C34);
-      round(9, 9, 146, h - 2, 15, bg(0x0C0C0F));
-      hit(8, 8, 148, h, () -> {});
-      bold("HUD editor", 20, 17, 12, 0xFFF4F4F2);
+      round(left, 8, 148, h, 16, 0xFF2C2C34);
+      round(left + 1, 9, 146, h - 2, 15, bg(0x0C0C0F));
+      hit(left, 8, 148, h, () -> {});
+      bold("HUD editor", left + 12, 17, 12, 0xFFF4F4F2);
       int on = 0;
       for (HudElement element : elements) if (((Module) element).isEnabled()) on++;
-      label(on + " of " + elements.size() + " on", 20, 34, 7.5F, 0xFF6F6F78);
+      label(on + " of " + elements.size() + " on", left + 12, 34, 7.5F, 0xFF6F6F78);
       float view = h - 79;
-      beginScroll(12, 49, 140, view, list);
+      beginScroll(left + 4, 49, 140, view, list);
       for (int i = 0; i < elements.size(); i++) {
          HudElement element = elements.get(i);
          Module module = (Module) element;
          float y = 49 + i * 24 - list.offset;
          if (y + 22 < 49 || y > 49 + view) continue;
          boolean current = module.getName().equals(chosen);
-         if (current) round(14, y, 136, 22, 8, 0xFF23232B);
-         label(cut(title(element), 92, 8.5F), 21, y + 5.25F, 8.5F, module.isEnabled() ? 0xFFF4F4F2 : 0xFF70707A);
-         pip(119, y + 4.5F, module.isEnabled());
-         hit(14, y, 100, 22, () -> chosen = module.getName());
-         hit(114, y, 36, 22, () -> {
+         if (current) round(left + 6, y, 136, 22, 8, 0xFF23232B);
+         label(cut(title(element), 92, 8.5F), left + 13, y + 5.25F, 8.5F, module.isEnabled() ? 0xFFF4F4F2 : 0xFF70707A);
+         pip(left + 111, y + 4.5F, module.isEnabled());
+         hit(left + 6, y, 100, 22, () -> chosen = module.getName());
+         hit(left + 106, y, 36, 22, () -> {
             module.toggle();
             chosen = module.getName();
          });
       }
       endScroll();
       list.clamp(elements.size() * 24, view);
-      button(16, vh() - 39, 60, 22, "Reset all", 0, 0, () -> {
+      button(left + 8, vh() - 39, 60, 22, "Reset all", 0, 0, () -> {
          for (HudElement element : elements) element.updateState7();
          HudElements.updateState();
       });
-      button(82, vh() - 39, 66, 22, "Done", 0, 1, this::close);
+      button(left + 74, vh() - 39, 66, 22, "Done", 0, 1, this::close);
    }
 }

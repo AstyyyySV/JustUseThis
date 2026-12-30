@@ -26,8 +26,8 @@ public abstract class GuiBase extends Screen {
    static final int TEXT = 0xFFEDEDED, DIM = 0xFF7C7C7C, BG = 0x0A0A0A, PANEL = 0x101010, CARD = 0x141414,
          CARD_ON = 0x1B1B1B, LINE = 0x242424, HOVER = 0x1F1F1F, TRACK = 0x2A2A2A;
    /** Font, icon and logo sizes baked into the assets; the closest to the real pixel size is used. */
-   private static final float[] OVERSAMPLE = {1.0F, 1.2F, 1.4F, 1.6F, 1.8F, 2.0F, 2.25F, 2.5F, 2.75F, 3.0F, 3.5F, 4.0F, 4.5F, 5.0F};
-   private static final int[] ICON_CELLS = {14, 16, 18, 20, 22, 24, 28, 32, 36, 44};
+   private static final float[] OVERSAMPLE = {1.0F, 1.1F, 1.2F, 1.3F, 1.4F, 1.5F, 1.6F, 1.7F, 1.8F, 1.9F, 2.0F, 2.1F, 2.2F, 2.3F, 2.4F, 2.5F, 2.6F, 2.7F, 2.8F, 2.9F, 3.0F, 3.25F, 3.5F, 3.75F, 4.0F, 4.5F, 5.0F};
+   private static final int[] ICON_CELLS = {14, 16, 18, 20, 22, 24, 28, 32, 36, 44, 64, 96};
    private static final int[] LOGO_SIZES = {32, 44, 56, 66, 88, 128, 192, 256};
    private static final Style[] FONTS = new Style[OVERSAMPLE.length];
    private static final Style[] BOLD = new Style[OVERSAMPLE.length];
@@ -295,6 +295,12 @@ public abstract class GuiBase extends Screen {
       return values[best];
    }
 
+   /** The size nearest to the wanted one at which a font pixel is a screen pixel, so glyphs stay even. */
+   private float fitted(float size) {
+      float exact = OVERSAMPLE[nearest(OVERSAMPLE, pixels * size)] / pixels;
+      return Math.abs(exact - size) < size * 0.09F ? exact : size;
+   }
+
    /** Text in the font rendered for the pixel size it will have. */
    private Text ui(String text, float size) {
       int i = nearest(OVERSAMPLE, pixels * size);
@@ -315,6 +321,7 @@ public abstract class GuiBase extends Screen {
    }
 
    private void draw(Text text, float x, float centerY, float size, int color) {
+      size = fitted(size);
       color = MenuTheme.tint(color);
       if ((color >>> 24) < 8) return;
       ctx.getMatrices().pushMatrix();
@@ -345,15 +352,15 @@ public abstract class GuiBase extends Screen {
    }
 
    protected float labelWidth(String text, float px) {
-      return textRenderer.getWidth(ui(text, px / 11)) * px / 11;
+      return textRenderer.getWidth(ui(text, px / 11)) * fitted(px / 11);
    }
 
    protected float boldWidth(String text, float px) {
-      return textRenderer.getWidth(face("ub", BOLD, text, px / 11)) * px / 11;
+      return textRenderer.getWidth(face("ub", BOLD, text, px / 11)) * fitted(px / 11);
    }
 
    protected float monoWidth(String text, float px) {
-      return textRenderer.getWidth(face("um", MONO, text, px / 11)) * px / 11;
+      return textRenderer.getWidth(face("um", MONO, text, px / 11)) * fitted(px / 11);
    }
 
    protected String cut(String text, float width, float px) {
@@ -462,6 +469,18 @@ public abstract class GuiBase extends Screen {
             art, art * 62 / 182, MenuTheme.tint(color));
       ctx.getMatrices().popMatrix();
       return true;
+   }
+
+   private static final int[] MARK_SIZES = {32, 44, 66, 88};
+
+   /** The plain star, without the badge of the loading screen. */
+   protected void mark(float x, float y, float size) {
+      int wanted = Math.round(size * pixels), art = nearest(MARK_SIZES, wanted);
+      ctx.getMatrices().pushMatrix();
+      ctx.getMatrices().scale(1.0F / pixels, 1.0F / pixels);
+      ctx.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of("jtu", "textures/gui/mark_" + art + ".png"),
+            Math.round(x * pixels), Math.round(y * pixels), 0.0F, 0.0F, wanted, wanted, art, art, art, art, MenuTheme.tint(0xFFF4F4F2));
+      ctx.getMatrices().popMatrix();
    }
 
    protected void logo(float x, float y, int size, int alpha) {

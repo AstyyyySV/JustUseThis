@@ -37,7 +37,7 @@ abstract class RailScreen extends GuiBase {
       round(13, 11, 56, 338, 19, 0xFF08080A);
       round(50, 11, 19, 338, 0, 0xFF08080A);
       round(69, 11, 1, 338, 0, 0xFF1B1B21);
-      logo(30, 23, 22, 255);
+      mark(30, 23, 22);
    }
 
    void railItem(String name, int glyph, float y, float h, boolean on, Runnable tap) {

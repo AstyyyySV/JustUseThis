@@ -115,7 +115,7 @@ public final class PanelScreen extends GuiBase {
          box.x = px - grabX;
          box.y = py - grabY;
       });
-      logo(x + 14, y + 13, 20, 255);
+      mark(x + 14, y + 13, 20);
 
       Runnable[] actions = {
          this::close,

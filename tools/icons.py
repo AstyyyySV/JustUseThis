@@ -72,7 +72,7 @@ for i, name in enumerate(['sword','swords','axe','droplet','bomb','flame','bow',
 root = pathlib.Path(__file__).resolve().parent.parent
 out = root/'src/main/resources/assets/jtu/textures/gui'
 codes = sorted(CODES)
-cells = [14,16,18,20,22,24,28,32,36,44]
+cells = [14,16,18,20,22,24,28,32,36,44,64,96]
 with sync_playwright() as play:
     browser = play.chromium.launch()
     for cell in cells:

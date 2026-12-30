@@ -43,6 +43,27 @@ ART = {
  'watermark': '<path d="M40 11c1.3 9 6 13.700 15 15-9 1.300-13.700 6-15 15-1.3-9-6-13.700-15-15 9-1.3 13.700-6 15-15Z" '+W+'/>'+dot(40,26)+p('M64 22h34')+p('M64 31h22', .4),
 }
 
+ART.update({
+ 'china_hat': man(60,18,.6)+p('M36 20 60 5l24 15')+e(60,20,24,5)+dot(60,5),
+ 'combo_counter': t(52,35,'7',26)+t(72,30,'combo',9,.5,'start')+p('M38 44h44', .25)+p('M38 44h30')+dot(90,14),
+ 'sword_cooldown': p('M60 4v12M54 10h12')+b(36,30,48,7,3.5,.4)+'<rect x="36" y="30" width="32" height="7" rx="3.5" fill="#fff"/>'+dot(76,33.5),
+ 'custom_crosshair': p('M60 8v10M60 34v10M42 26h10M68 26h10')+c(60,26,14,.3)+dot(60,26),
+ 'crystal_burst': p('M60 17l8 9-8 9-8-9Z')+c(60,26,17,.55)+c(60,26,25,.22)+p('M28 26h-8M92 26h8M60 2v3', .5)+dot(60,26),
+ 'crystal_glow': p('M60 8l14 18-14 18-14-18Z')+p('M46 26h28M60 8l-5 18 5 18 5-18Z', .45)+p('M36 14l4 4M84 14l-4 4M36 38l4-4M84 38l-4-4', .5)+dot(60,26),
+ 'fireflies': man(60,13,.45)+dot(34,14,2,'#fff')+dot(84,11,1.4,'#fff',.7)+dot(92,32,2.4)+dot(28,36,1.3,'#fff',.6)+dot(46,8,1,'#fff',.5)+dot(76,42,1.6,'#fff',.8)+c(34,14,5,.25)+c(92,32,6,.25),
+ 'hit_burst': p('M60 26l-7-13M60 26l13-8M60 26l12 10M60 26l-14 8M60 26l-16-4M60 26l2 15M60 26l2-17')+dot(46,9,1.3,'#fff')+dot(80,27,1.3,'#fff')+dot(60,26,3),
+ 'hit_marker': p('M50 16l6 6M70 16l-6 6M50 36l6-6M70 36l-6-6')+t(86,17,'-7.5',10,1,'start')+t(34,42,'-6',8,.45)+dot(60,26),
+ 'landing_marker': p('M60 4v24M53 21l7 7 7-7')+e(60,39,22,7)+e(60,39,11,3.5,.55)+dot(60,39),
+ 'mace_hud': p('M30 42 48 24')+b(46,9,17,17,4)+b(70,18,40,18,6,.5)+t(90,31,'24.5',10)+dot(63,9),
+ 'shockwave': e(60,36,10,3.5)+e(60,36,25,8,.65)+e(60,36,40,13,.35)+p('M60 6v20M54 20l6 6 6-6')+dot(60,36),
+ 'sword_slash': p('M28 44C36 14 66 2 96 10C70 12 50 24 42 46Z')+p('M36 46C48 26 70 20 92 24', .35)+dot(96,10),
+ 'tracers': p('M60 48 34 17M60 48 60 9M60 48 90 22', .55)+b(29,7,10,14,2)+b(55,1,10,12,2)+b(85,12,10,14,2)+dot(60,48,2.6),
+ 'trail': man(84,9,.85)+p('M22 38c14 0 18-10 32-8s14 8 22 4')+p('M20 44c16 2 22-6 34-5s14 6 22 3', .35)+dot(22,38),
+ 'low_health_glow': b(20,5,80,42,8)+b(26,10,68,32,6,.35)+b(32,15,56,22,5,.14)+p('M60 33l-8-8a5.2 5.2 0 0 1 8-6 5.2 5.2 0 0 1 8 6Z')+dot(60,26),
+})
+
+STAR = 'M12 1c1.2 6.600 4.400 9.800 11 11-6.600 1.200-9.800 4.400-11 11-1.200-6.600-4.400-9.800-11-11 6.600-1.200 9.800-4.400 11-11Z'
+
 with sync_playwright() as play:
     browser = play.chromium.launch()
     for width in (273, 364, 455, 546):
@@ -53,6 +74,13 @@ with sync_playwright() as play:
                              f'<svg width="{width}" height="{height}" viewBox="-16 0 152 52">{body}</svg>')
             page.evaluate('document.fonts.ready')
             page.screenshot(path=str(out/f'{name}_{width}.png'), omit_background=True)
+        page.close()
+    for size in (32, 44, 66, 88):
+        page = browser.new_page(viewport={'width': size, 'height': size})
+        page.set_content(f'<style>body{{margin:0}}</style><svg width="{size}" height="{size}" viewBox="0 0 24 24">'
+                         f'<mask id="m"><rect width="24" height="24" fill="#fff"/><circle cx="12" cy="12" r="2.3" fill="#000"/></mask>'
+                         f'<path d="{STAR}" fill="#fff" mask="url(#m)"/></svg>')
+        page.screenshot(path=str(out.parent/f'mark_{size}.png'), omit_background=True)
         page.close()
     browser.close()
 print(len(ART), 'pictures')

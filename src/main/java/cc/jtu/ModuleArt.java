@@ -38,7 +38,7 @@ final class ModuleArt {
       String name = module.getName();
       if (module.getCategory() == ModuleCategory.SCRIPTS) return CODE;
       for (Object[] entry : ICONS) if (name.contains((String) entry[0])) return (Integer) entry[1];
-      return GEAR;
+      return module.getCategory() == ModuleCategory.RENDER ? 0xf06e : GEAR;
    }
 
    static int tabIcon(String tab) {

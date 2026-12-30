@@ -79,9 +79,12 @@ public final class ConfigsScreen extends RailScreen {
       for (Object entry : (List<?>) configs().computeList()) {
          if (!"gui".equals(String.valueOf(entry))) names.add(String.valueOf(entry));
       }
-      if (names.remove("default")) names.add(0, "default");
-      if (!names.contains(chosen) && !names.isEmpty()) chosen = names.get(0);
-      heading("Configs", note.isEmpty() ? names.size() + (names.size() == 1 ? " saved setup" : " saved setups") : note);
+      // "default" is not a file: it stands for what is on now, which the client saves by itself.
+      names.remove("default");
+      names.add(0, "default");
+      if (!names.contains(chosen)) chosen = "default";
+      if (!names.contains(GuiState.get().activeConfig)) GuiState.get().activeConfig = "default";
+      heading("Configs", note.isEmpty() ? names.size() - 1 + (names.size() == 2 ? " saved setup" : " saved setups") : note);
 
       input(81, 66, 250, 0xf067, "Name a new config");
       button(337, 67, 70, 24, "Save", 0, 1, this::saveNew);
@@ -120,13 +123,10 @@ public final class ConfigsScreen extends RailScreen {
       list.clamp(names.size() * 46 - 6, 240);
 
       side(522, 58, 252, 281);
-      if (names.isEmpty()) {
-         label("Name a config and tap Save", 536, 70, 9, FAINT);
-         return;
-      }
-      Saved saved = saved(chosen);
+      boolean current = chosen.equals("default");
+      Saved saved = current ? new Saved(enabled(), 0) : saved(chosen);
       bold(cut(chosen, 224, 14), 536, 70, 14, WHITE);
-      label(savedAt(saved.time()), 536, 90, 7.5F, MUTED);
+      label(current ? "What is on right now" : savedAt(saved.time()), 536, 90, 7.5F, MUTED);
       label("T U R N E D   O N", 537, 109, 7, 0xFF6C6C74);
       beginScroll(532, 121, 236, 106, chips);
       float x = 536, y = 123 - chips.offset;
@@ -145,6 +145,11 @@ public final class ConfigsScreen extends RailScreen {
       chips.clamp(y + chips.offset + 18 - 123, 102);
 
       String name = chosen;
+      if (current) {
+         button(536, 234, 224, 28, "Save as a new config", 0, 1, this::saveNew);
+         label("Type a name in the box, then save.", 536, 270, 7.5F, FAINT);
+         return;
+      }
       button(536, 234, 224, 28, "Load this config", 0, 1, () -> {
          configs().updateState6(name);
          GuiState.get().activeConfig = name;
@@ -159,7 +164,7 @@ public final class ConfigsScreen extends RailScreen {
          configs().updateState2(name);
          note = "Saved over " + name;
       });
-      if (!name.equals("default")) {
+      {
          button(536, 298, 224, 24, confirm.equals(name) ? "Tap again to delete" : "Delete", 0xf00d, 2, () -> {
             if (!confirm.equals(name)) {
                confirm = name;
@@ -173,9 +178,17 @@ public final class ConfigsScreen extends RailScreen {
       }
    }
 
+   private static List<String> enabled() {
+      List<String> on = new ArrayList<>();
+      for (ModuleCategory category : categories()) {
+         for (Module module : modules(category)) if (module.isEnabled()) on.add(module.getName());
+      }
+      return on;
+   }
+
    private void saveNew() {
       String name = search.trim().replaceAll("[^\\p{L}\\p{N} _.-]", "");
-      if (name.isEmpty() || name.equals("gui")) {
+      if (name.isEmpty() || name.equals("gui") || name.equals("default")) {
          note = "Type a name first";
          typingSearch = true;
          return;
