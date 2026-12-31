@@ -98,7 +98,7 @@ public final class ModuleManager {
       this.addModules(adaptiveModuleArray);
       this.addModules(new Module[]{new cc.jtu.combat.WTapModule(), new cc.jtu.combat.AutoGapModule(),
             new cc.jtu.combat.WindLaunchModule(), new cc.jtu.combat.AutoWeaponModule(),
-            new cc.jtu.combat.TargetStrafeModule(), new cc.jtu.combat.BacktrackModule(), new cc.jtu.combat.DTapModule(), new cc.jtu.combat.HitFlickModule(),
+            new cc.jtu.combat.SilentAuraModule(), new cc.jtu.combat.TargetStrafeModule(), new cc.jtu.combat.BacktrackModule(), new cc.jtu.combat.DTapModule(), new cc.jtu.combat.HitFlickModule(),
             new cc.jtu.combat.SmartShieldModule(), new cc.jtu.combat.AutoClickerModule(), new cc.jtu.combat.ComboDetectorModule(),
             new cc.jtu.visual.MaceHudModule(), new cc.jtu.visual.HitMarkerModule(), new cc.jtu.visual.TrailModule(),
             new cc.jtu.visual.ChinaHatModule(), new cc.jtu.visual.LandingMarkerModule(), new cc.jtu.visual.TracersModule(), new cc.jtu.visual.ShockwaveModule(), new cc.jtu.visual.CrosshairModule(),

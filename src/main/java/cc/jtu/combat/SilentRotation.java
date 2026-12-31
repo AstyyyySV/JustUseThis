@@ -14,6 +14,7 @@ public final class SilentRotation {
    private static float pitch;
    private static int ttl;
    private static boolean applied;
+   private static boolean moveFix;
    private static float cameraYaw;
    private static float cameraPitch;
 
@@ -48,6 +49,17 @@ public final class SilentRotation {
 
    public static void clear() {
       ttl = 0;
+      moveFix = false;
+   }
+
+   /** Keys keep following the camera while the held rotation differs from it. */
+   public static void moveFix(boolean on) {
+      moveFix = on;
+   }
+
+   /** Degrees to add to the key direction, or 0 when there is nothing to correct. */
+   static float moveOffset() {
+      return moveFix && applied ? MathHelper.wrapDegrees(cameraYaw - yaw) : 0.0F;
    }
 
    /** Before the entities tick. */

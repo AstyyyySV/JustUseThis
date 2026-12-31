@@ -59,7 +59,8 @@ public final class Move {
 
    public static void apply(Input input) {
       MinecraftClient mc = MinecraftClient.getInstance();
-      if (strafeTicks + jumpTicks + releaseForward + holdBack + sneakTicks + noSprint == 0) return;
+      float offset = SilentRotation.moveOffset();
+      if (strafeTicks + jumpTicks + releaseForward + holdBack + sneakTicks + noSprint == 0 && offset == 0.0F) return;
       if (mc.player == null || mc.currentScreen != null || !Access.allowed()) {
          clear();
          return;
@@ -105,6 +106,15 @@ public final class Move {
          noSprint--;
          run = false;
          mc.player.setSprinting(false);
+      }
+      if (offset != 0.0F && (up != down || left != right)) {
+         // Direction of the keys relative to the camera (clockwise), moved to be relative to the held rotation.
+         double wanted = Math.atan2((right ? 1 : 0) - (left ? 1 : 0), (up ? 1 : 0) - (down ? 1 : 0)) + Math.toRadians(offset);
+         up = Math.cos(wanted) > 0.38;
+         down = Math.cos(wanted) < -0.38;
+         right = Math.sin(wanted) > 0.38;
+         left = Math.sin(wanted) < -0.38;
+         if (!up) run = false;
       }
       input.playerInput = new PlayerInput(up, down, left, right, jump, sneak, run);
       float x = (left ? 1.0F : 0.0F) - (right ? 1.0F : 0.0F);

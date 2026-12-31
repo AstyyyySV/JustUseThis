@@ -22,7 +22,7 @@ final class ModuleArt {
       {"Hit Cob", WEB}, {"Elytra", ROCKET}, {"Wind", WIND}, {"Mace", MACE}, {"Breach", MACE}, {"Triple Tap", MACE},
       {"Anchor Explo", BOMB}, {"Anchor", ANCHOR}, {"Obsidian", BOX}, {"Ghost Place", BOX}, {"Crystal", GEM},
       {"Totem", HEART}, {"Shield", SHIELD}, {"Armor", SHIELD}, {"Spear", SWORDS}, {"Lunge", ZAP}, {"Pearl", PEARL},
-      {"Silent Aim", CROSSHAIR}, {"Aim", TARGET}, {"Gap", APPLE}, {"Pot", POTION}, {"Debuff", POTION}, {"Crit", ZAP},
+      {"Silent Aim", CROSSHAIR}, {"Silent Aura", SWORDS}, {"Aim", TARGET}, {"Gap", APPLE}, {"Pot", POTION}, {"Debuff", POTION}, {"Crit", ZAP},
       {"Trigger", POINTER}, {"Clicker", POINTER}, {"Click Gui", GRID}, {"Click", POINTER}, {"Strafe", STRAFE},
       {"Spacing", STRAFE}, {"W Tap", STRAFE}, {"Snap Tap", KEYS}, {"Flick", REFRESH}, {"Backtrack", HISTORY},
       {"Combo", SWORDS}, {"Kill Aura", SWORDS}, {"Reach", TARGET}, {"HitSelect", CROSSHAIR}, {"Hit", SWORD},
