@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "eclipse",
+  "version": "v0.5+mc1.21.11",
+  "name": "Eclipse",
+  "description": "A Meteor Client addon by Mathelord.",
+  "authors": [
+    "Mathelord"
+  ],
+  "contact": {
+    "sources": "https://github.com/Mathelord/eclipse"
+  },
+  "license": "CC0-1.0",
+  "icon": "assets/meteor-client/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "meteor": [
+      "com.mathelord.eclipse.EclipseAddon"
+    ]
+  },
+  "mixins": [
+    "eclipse.mixins.json"
+  ],
+  "custom": {
+    "meteor-client:color": "225,25,25"
+  },
+  "depends": {
+    "java": ">=21",
+    "minecraft": [
+      "1.21.11"
+    ],
+    "meteor-client": "*"
+  }
+}

@@ -1,0 +1,40 @@
+plugins {
+    id 'fabric-loom' version "${loom_version}"
+}
+
+version = 'v0.5+mc1.21.11'
+base { archivesName = 'eclipse' }
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+    maven { url = 'https://maven.meteordev.org/releases' }
+    maven { url = 'https://maven.meteordev.org/snapshots' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    // Meteor goes inside the jar, so this one file is all that goes in the mods folder.
+    include(modImplementation("meteordevelopment:meteor-client:${minecraft_version}-SNAPSHOT"))
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+// CI: starts the finished jar in a real game and applies every mixin.
+tasks.register('mixinAudit', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    jvmArgs.add('-Declipse.mixinAudit=true')
+    useXVFB = true
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xmaxerrs', '10000']
+}
