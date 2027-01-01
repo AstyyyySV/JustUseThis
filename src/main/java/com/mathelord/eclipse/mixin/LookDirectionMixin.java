@@ -19,7 +19,7 @@ public abstract class LookDirectionMixin {
       DecoupledAimState state = DecoupledAimState.get();
       if (state.isActive()) {
          MinecraftClient mc = MinecraftClient.getInstance();
-         if (mc.player != null && this == mc.player) {
+         if (mc.player != null && (Object)this == mc.player) {
             float dYaw = (float)(cursorDeltaX * 0.15);
             float dPitch = (float)(cursorDeltaY * 0.15);
             state.applyMouseDelta(dYaw, dPitch);

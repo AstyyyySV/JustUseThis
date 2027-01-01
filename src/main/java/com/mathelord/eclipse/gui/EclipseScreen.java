@@ -2345,7 +2345,7 @@ public class EclipseScreen extends TabScreen {
                         this.controls.add(new EclipseScreen.ControlRow(boolLabel, val ? "On" : "Off", val, true, button -> {
                            if (button == 0 || button == 1) {
                               boolean current = (Boolean)setting.get();
-                              setting.set(!current);
+                              ((Setting<Boolean>)setting).set(!current);
                               this.notifySetting(boolLabel + ": " + (!current ? "On" : "Off"));
                               this.playClick(false);
                            }

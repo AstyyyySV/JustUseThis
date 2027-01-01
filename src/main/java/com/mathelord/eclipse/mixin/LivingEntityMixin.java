@@ -21,7 +21,7 @@ public abstract class LivingEntityMixin {
    )
    private void eclipse$removeJumpDelay(CallbackInfo ci) {
       MinecraftClient mc = MinecraftClient.getInstance();
-      if (this == mc.player) {
+      if ((Object)this == mc.player) {
          NoJumpDelay module = (NoJumpDelay)Modules.get().get(NoJumpDelay.class);
          if (module != null && module.isActive()) {
             this.jumpingCooldown = 0;

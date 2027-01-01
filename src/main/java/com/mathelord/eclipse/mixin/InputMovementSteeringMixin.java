@@ -14,6 +14,6 @@ public abstract class InputMovementSteeringMixin {
       at = {@At("RETURN")}
    )
    private void eclipse$steerDecoupledMovementInput(CallbackInfo ci) {
-      DecoupledMovementSteering.applyToStoredInput((KeyboardInput)this);
+      DecoupledMovementSteering.applyToStoredInput((KeyboardInput)(Object)this);
    }
 }

@@ -17,7 +17,7 @@ public abstract class AbstractClientPlayerEntityMixin {
    )
    private void hide$getSkinTextures(CallbackInfoReturnable<SkinTextures> cir) {
       if (HidePrivacy.shouldHideSkins()) {
-         AbstractClientPlayerEntity player = (AbstractClientPlayerEntity)this;
+         AbstractClientPlayerEntity player = (AbstractClientPlayerEntity)(Object)this;
          cir.setReturnValue(HidePrivacy.spoofSkin(player.getUuid()));
       }
    }

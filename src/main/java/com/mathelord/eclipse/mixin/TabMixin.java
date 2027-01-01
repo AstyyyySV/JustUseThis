@@ -22,7 +22,7 @@ public abstract class TabMixin {
    )
    private void eclipse$openModulesScreen(GuiTheme theme, CallbackInfo ci) {
       if (EclipseManager.isEnabled()) {
-         if (this instanceof ModulesTab) {
+         if ((Object)this instanceof ModulesTab) {
             EclipseManager.openSelected(theme);
             ci.cancel();
          }

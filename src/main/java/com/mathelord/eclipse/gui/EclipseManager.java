@@ -706,7 +706,7 @@ public final class EclipseManager {
    @EventHandler
    private void onKey(KeyEvent event) {
       if (event.action == KeyAction.Press && isEnabled() && MeteorClient.mc.currentScreen == null) {
-         if (guiKeybind.matches(true, event.key, event.modifiers)) {
+         if (guiKeybind.matches(event.input)) {
             openSelected(GuiThemes.get());
             event.cancel();
          }
